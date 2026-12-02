@@ -1,0 +1,14 @@
+{
+  "name": "gatherly",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c blue,green \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm --workspace server run dev",
+    "dev:client": "npm --workspace client start",
+    "build": "npm run build --workspace server && npm run build --workspace client",
+    "start": "npm --workspace server start"
+  },
+  "devDependencies": {"concurrently": "^9.2.1"}
+}
