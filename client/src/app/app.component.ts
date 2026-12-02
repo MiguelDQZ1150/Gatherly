@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService, type GatherlyProfile, type GatherlyRole } from './auth.service';
 
@@ -30,12 +30,14 @@ export class AppComponent implements OnInit, OnDestroy {
   homeMessage = '';
   private authSubscription?: { unsubscribe: () => void };
 
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService, private readonly zone: NgZone) {}
 
   ngOnInit(): void {
-    this.authSubscription = this.auth.listenForRecovery(() => this.beginPasswordRecovery());
+    this.authSubscription = this.auth.listenForRecovery(() => this.zone.run(() => this.beginPasswordRecovery()));
     this.auth.getCurrentProfile().then((profile) => {
-      if (profile && this.view === 'login') this.applyProfile(profile);
+      this.zone.run(() => {
+        if (profile && this.view === 'login') this.applyProfile(profile);
+      });
     });
   }
 
@@ -48,12 +50,14 @@ export class AppComponent implements OnInit, OnDestroy {
     this.busy = true;
     try {
       const { profile, error } = await this.auth.signIn(this.email.trim(), this.password);
-      if (error || !profile) { this.errorMessage = 'No pudimos iniciar sesión. Revisa tus datos o solicita recuperar tu contraseña.'; return; }
-      this.applyProfile(profile);
+      this.zone.run(() => {
+        if (error || !profile) { this.errorMessage = 'No pudimos iniciar sesión. Revisa tus datos o solicita recuperar tu contraseña.'; return; }
+        this.applyProfile(profile);
+      });
     } catch {
-      this.errorMessage = 'No pudimos conectar con Supabase. Revisa tu conexión e inténtalo de nuevo.';
+      this.zone.run(() => { this.errorMessage = 'No pudimos conectar con Supabase. Revisa tu conexión e inténtalo de nuevo.'; });
     } finally {
-      this.busy = false;
+      this.zone.run(() => { this.busy = false; });
     }
   }
 
