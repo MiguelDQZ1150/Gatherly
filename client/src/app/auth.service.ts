@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { createClient, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type AuthChangeEvent, type Session, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { environment } from '../environments/environment';
 
 export type GatherlyRole = 'administrador' | 'residente' | 'mantenimiento' | 'portero';
@@ -14,22 +14,29 @@ export interface GatherlyProfile {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly client: SupabaseClient = createClient(environment.supabaseUrl, environment.supabasePublishableKey);
-  signIn(email: string, password: string) { return this.client.auth.signInWithPassword({ email, password }); }
+  async signIn(email: string, password: string) {
+    const { data, error } = await this.client.auth.signInWithPassword({ email, password });
+    return { profile: !error && data.user ? this.toProfile(data.user) : null, error };
+  }
   sendRecovery(email: string) { return this.client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin }); }
   updatePassword(password: string) { return this.client.auth.updateUser({ password }); }
   async getCurrentProfile(): Promise<GatherlyProfile | null> {
     const { data, error } = await this.client.auth.getUser();
     if (error || !data.user) return null;
 
-    const metadata = data.user.user_metadata ?? {};
-    const roleValue = data.user.app_metadata?.['rol'];
+    return this.toProfile(data.user);
+  }
+
+  private toProfile(user: User): GatherlyProfile {
+    const metadata = user.user_metadata ?? {};
+    const roleValue = user.app_metadata?.['rol'];
     const validRoles: GatherlyRole[] = ['administrador', 'residente', 'mantenimiento', 'portero'];
     const role = validRoles.includes(roleValue) ? roleValue as GatherlyRole : null;
-    const email = data.user.email ?? '';
+    const email = user.email ?? '';
     const metadataName = metadata['nombre'];
 
     return {
-      id: data.user.id,
+      id: user.id,
       email,
       name: typeof metadataName === 'string' && metadataName.trim()
         ? metadataName.trim()

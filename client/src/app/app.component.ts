@@ -46,12 +46,15 @@ export class AppComponent implements OnInit, OnDestroy {
     this.clearMessages();
     if (!this.email.trim() || !this.password) { this.errorMessage = 'Ingresa tu correo y contraseña para continuar.'; return; }
     this.busy = true;
-    const { error } = await this.auth.signIn(this.email.trim(), this.password);
-    if (error) { this.busy = false; this.errorMessage = 'No pudimos iniciar sesión. Revisa tus datos o solicita recuperar tu contraseña.'; return; }
-    const profile = await this.auth.getCurrentProfile();
-    this.busy = false;
-    if (!profile) { this.errorMessage = 'No pudimos cargar el perfil de tu cuenta. Inténtalo de nuevo.'; return; }
-    this.applyProfile(profile);
+    try {
+      const { profile, error } = await this.auth.signIn(this.email.trim(), this.password);
+      if (error || !profile) { this.errorMessage = 'No pudimos iniciar sesión. Revisa tus datos o solicita recuperar tu contraseña.'; return; }
+      this.applyProfile(profile);
+    } catch {
+      this.errorMessage = 'No pudimos conectar con Supabase. Revisa tu conexión e inténtalo de nuevo.';
+    } finally {
+      this.busy = false;
+    }
   }
 
   async requestRecovery(): Promise<void> {
