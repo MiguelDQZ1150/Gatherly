@@ -1,8 +1,15 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from './auth.service';
+import { AuthService, type GatherlyProfile, type GatherlyRole } from './auth.service';
 
-type AuthView = 'login' | 'recovery' | 'reset' | 'authenticated';
+type AuthView = 'login' | 'recovery' | 'reset' | 'authenticated' | 'forbidden';
+
+interface HomeModule {
+  title: string;
+  description: string;
+  icon: string;
+  tone: string;
+}
 
 @Component({ selector: 'app-root', standalone: true, imports: [FormsModule], templateUrl: './app.component.html', styleUrl: './app.component.css' })
 export class AppComponent implements OnInit, OnDestroy {
@@ -17,13 +24,19 @@ export class AppComponent implements OnInit, OnDestroy {
   busy = false;
   errorMessage = '';
   successMessage = '';
+  userName = 'Usuario';
+  userEmail = '';
+  userRole: GatherlyRole | null = null;
+  homeMessage = '';
   private authSubscription?: { unsubscribe: () => void };
 
   constructor(private readonly auth: AuthService) {}
 
   ngOnInit(): void {
     this.authSubscription = this.auth.listenForRecovery(() => { this.clearMessages(); this.view = 'reset'; });
-    this.auth.getSession().then((hasSession) => { if (hasSession && this.view === 'login') this.view = 'authenticated'; });
+    this.auth.getCurrentProfile().then((profile) => {
+      if (profile && this.view === 'login') this.applyProfile(profile);
+    });
   }
 
   ngOnDestroy(): void { this.authSubscription?.unsubscribe(); }
@@ -34,9 +47,11 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!this.email.trim() || !this.password) { this.errorMessage = 'Ingresa tu correo y contraseña para continuar.'; return; }
     this.busy = true;
     const { error } = await this.auth.signIn(this.email.trim(), this.password);
+    if (error) { this.busy = false; this.errorMessage = 'No pudimos iniciar sesión. Revisa tus datos o solicita recuperar tu contraseña.'; return; }
+    const profile = await this.auth.getCurrentProfile();
     this.busy = false;
-    if (error) { this.errorMessage = 'No pudimos iniciar sesión. Revisa tus datos o solicita recuperar tu contraseña.'; return; }
-    this.view = 'authenticated';
+    if (!profile) { this.errorMessage = 'No pudimos cargar el perfil de tu cuenta. Inténtalo de nuevo.'; return; }
+    this.applyProfile(profile);
   }
 
   async requestRecovery(): Promise<void> {
@@ -62,6 +77,72 @@ export class AppComponent implements OnInit, OnDestroy {
     this.view = 'login';
   }
 
-  async signOut(): Promise<void> { await this.auth.signOut(); this.password = ''; this.show('login'); }
+  async signOut(): Promise<void> {
+    await this.auth.signOut();
+    this.password = '';
+    this.userRole = null;
+    this.userEmail = '';
+    this.userName = 'Usuario';
+    this.homeMessage = '';
+    this.show('login');
+  }
+
+  get roleLabel(): string {
+    const labels: Record<GatherlyRole, string> = {
+      administrador: 'Administrador',
+      residente: 'Residente',
+      mantenimiento: 'Mantenimiento',
+      portero: 'Portero',
+    };
+    return this.userRole ? labels[this.userRole] : 'Usuario';
+  }
+
+  get roleIntro(): string {
+    switch (this.userRole) {
+      case 'administrador': return 'Gestiona las novedades y la operación de tu conjunto.';
+      case 'residente': return 'Todo lo importante de tu comunidad, en un solo lugar.';
+      case 'mantenimiento': return 'Consulta tus trabajos y registra cada avance.';
+      default: return 'Bienvenido a Gatherly.';
+    }
+  }
+
+  get homeModules(): HomeModule[] {
+    const byRole: Record<Exclude<GatherlyRole, 'portero'>, HomeModule[]> = {
+      administrador: [
+        { title: 'Usuarios', description: 'Cuentas, roles y permisos', icon: '👥', tone: 'blue' },
+        { title: 'Viviendas', description: 'Torres, apartamentos y vínculos', icon: '🏢', tone: 'sky' },
+        { title: 'Mantenimiento', description: 'Asigna y verifica trabajos', icon: '🛠️', tone: 'green' },
+        { title: 'Reservas', description: 'Aprueba espacios comunes', icon: '📅', tone: 'cyan' },
+        { title: 'Comunidad', description: 'Comunicados y novedades', icon: '📣', tone: 'blue' },
+      ],
+      residente: [
+        { title: 'Reservas', description: 'Espacios comunes del conjunto', icon: '📅', tone: 'blue' },
+        { title: 'Mantenimientos', description: 'Reporta y consulta solicitudes', icon: '🛠️', tone: 'green' },
+        { title: 'Comunidad', description: 'Noticias, avisos y actividades', icon: '👥', tone: 'sky' },
+        { title: 'Servicios', description: 'Información y gestiones del conjunto', icon: '⚙️', tone: 'cyan' },
+      ],
+      mantenimiento: [
+        { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: '🧰', tone: 'green' },
+        { title: 'Actividades', description: 'Registra avances y evidencias', icon: '📝', tone: 'blue' },
+        { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: '🔔', tone: 'sky' },
+        { title: 'Historial técnico', description: 'Consulta intervenciones autorizadas', icon: '🏢', tone: 'cyan' },
+      ],
+    };
+    const role = this.userRole;
+    return role && role !== 'portero' ? byRole[role] : [];
+  }
+
+  openModule(module: HomeModule): void {
+    this.homeMessage = `La vista de ${module.title.toLowerCase()} se habilitará en el siguiente paso.`;
+  }
+
+  private applyProfile(profile: GatherlyProfile): void {
+    this.userRole = profile.role;
+    this.userEmail = profile.email;
+    this.userName = profile.name.split(/\s+/)[0] || 'Usuario';
+    this.homeMessage = '';
+    this.view = profile.role && profile.role !== 'portero' ? 'authenticated' : 'forbidden';
+  }
+
   private clearMessages(): void { this.errorMessage = ''; this.successMessage = ''; }
 }
