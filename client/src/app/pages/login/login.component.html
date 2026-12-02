@@ -1,0 +1,15 @@
+<app-auth-layout>
+  <div class="auth-card">
+    <div class="form-heading"><p class="eyebrow">QUÉ BUENO VERTE</p><h2>Iniciar sesión</h2><p class="form-subtitle">Accede a tu cuenta para gestionar tu conjunto.</p></div>
+    <form (ngSubmit)="signIn()" #loginForm="ngForm" novalidate>
+      <label for="login-email">Correo electrónico</label>
+      <div class="input-wrap"><span class="input-icon">✉</span><input id="login-email" name="email" type="email" autocomplete="username" placeholder="nombre@correo.com" [(ngModel)]="email" required /></div>
+      <div class="label-row"><label for="login-password">Contraseña</label></div>
+      <div class="input-wrap"><span class="input-icon">▣</span><input id="login-password" name="password" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="Contraseña" [(ngModel)]="password" required /><button class="eye-button" type="button" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">{{ showPassword ? '◉' : '◎' }}</button></div>
+      <p class="message error" role="alert" aria-live="polite" [hidden]="!errorMessage">{{ errorMessage }}</p>
+      <button class="primary-button" type="submit" [disabled]="busy || !loginForm.valid">{{ busy ? 'Ingresando…' : 'Ingresar' }}</button>
+      <button class="text-link forgot-link" type="button" (click)="recoverPassword.emit()">¿Olvidaste tu contraseña?</button>
+    </form>
+    <div class="security-note"><span>♢</span> Acceso seguro y personalizado para tu conjunto</div>
+  </div>
+</app-auth-layout>

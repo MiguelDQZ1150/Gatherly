@@ -25,6 +25,12 @@ Gatherly es una aplicación web progresiva (PWA) para facilitar la comunicación
 ## Estructura del proyecto
 
 - `client/`: aplicación Angular, componentes, estilos, recursos e instalación PWA.
+  - `client/src/app/pages/login/`: inicio de sesión.
+  - `client/src/app/pages/password-recovery/`: solicitud de recuperación de contraseña.
+  - `client/src/app/pages/password-reset/`: cambio de contraseña desde el enlace de recuperación.
+  - `client/src/app/pages/home/`: inicio principal según el rol.
+  - `client/src/app/pages/access-denied/`: vista para roles sin home habilitado.
+  - `client/src/app/shared/auth-layout/`: diseño compartido para las pantallas de acceso.
   - `client/public/images/`: imágenes del proyecto, incluido el logo oficial Gatherly.
 - `server/`: API y lógica de negocio del servidor Node.js.
 - `supabase/`: migraciones y esquema PostgreSQL.

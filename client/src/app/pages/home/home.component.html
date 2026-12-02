@@ -1,0 +1,33 @@
+<main class="home-shell">
+  <header class="home-header">
+    <a class="home-logo" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Logo oficial de Gatherly" /></a>
+    <div class="home-header-actions">
+      <span class="role-pill"><i></i>{{ roleLabel }}</span>
+      <button class="header-icon-button notification-button" type="button" aria-label="Notificaciones" (click)="openModule({ title: 'Notificaciones', description: '', icon: '🔔', tone: 'blue' })">♧</button>
+      <div class="profile-chip"><span class="profile-initial">{{ userName.slice(0, 1).toUpperCase() }}</span><span class="profile-copy"><strong>{{ userName }}</strong><small>{{ roleLabel }}</small></span></div>
+      <button class="signout-button" type="button" (click)="signedOut.emit()">Salir</button>
+    </div>
+  </header>
+  <div class="home-content">
+    <section class="welcome-panel">
+      <div class="welcome-copy"><p class="welcome-kicker">TU COMUNIDAD, MÁS CERCA</p><h1>¡Hola, {{ userName }}!</h1><p>{{ roleIntro }}</p><span class="community-name"><span>⌂</span> Conjunto residencial</span></div>
+      <div class="welcome-art" aria-hidden="true"><span class="art-sun"></span><span class="art-building art-building-back"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="art-building art-building-front"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="art-hill"></span></div>
+    </section>
+    <section class="modules-section" aria-labelledby="modules-title">
+      <div class="section-heading"><div><p class="section-kicker">TU ESPACIO DE TRABAJO</p><h2 id="modules-title">¿Qué necesitas hacer?</h2></div><span class="section-role">{{ roleLabel }}</span></div>
+      <div class="module-grid">
+        @for (module of homeModules; track module.title) {
+          <button class="module-card" [attr.data-tone]="module.tone" type="button" (click)="openModule(module)"><span class="module-icon" aria-hidden="true">{{ module.icon }}</span><span class="module-copy"><strong>{{ module.title }}</strong><small>{{ module.description }}</small></span><span class="module-arrow" aria-hidden="true">→</span></button>
+        }
+        <button class="module-card more-card" type="button" (click)="openModule({ title: 'Más gestiones', description: '', icon: '•••', tone: 'blue' })"><span class="more-dots" aria-hidden="true">•••</span><span class="more-divider"></span><span class="module-copy"><strong>Más gestiones</strong><small>Otros accesos de tu rol</small></span><span class="module-arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+    <button class="announcement-card" type="button" (click)="openModule({ title: 'Comunidad', description: '', icon: '📣', tone: 'blue' })"><span class="announcement-icon" aria-hidden="true">📣</span><span class="announcement-copy"><small>COMUNIDAD</small><strong>Últimos avisos</strong><span>Mantente al día con lo que sucede en tu conjunto.</span></span><span class="announcement-arrow" aria-hidden="true">→</span><span class="announcement-wave" aria-hidden="true"></span></button>
+  </div>
+  <nav class="mobile-home-nav" aria-label="Accesos principales">
+    <button class="nav-item active" type="button" aria-current="page"><span>⌂</span><small>Inicio</small></button>
+    @for (module of homeModules.slice(0, 3); track module.title) { <button class="nav-item" type="button" (click)="openModule(module)"><span>{{ module.icon }}</span><small>{{ module.title }}</small></button> }
+    <button class="nav-item" type="button" (click)="openModule({ title: 'Más gestiones', description: '', icon: '•••', tone: 'blue' })"><span>•••</span><small>Más</small></button>
+  </nav>
+  <p class="home-toast" role="status" aria-live="polite" [hidden]="!homeMessage">{{ homeMessage }}</p>
+</main>
