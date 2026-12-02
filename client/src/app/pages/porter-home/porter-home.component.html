@@ -1,0 +1,41 @@
+<main class="porter-shell">
+  <div class="porter-app">
+    <header class="porter-header">
+      <a class="porter-logo" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Logo oficial de Gatherly" /><span>Tu conjunto, mejor conectado</span></a>
+      <div class="porter-header-actions">
+        <button type="button" class="porter-icon-button" aria-label="Notificaciones" (click)="openAction('Notificaciones')"><span class="bell">♧</span></button>
+        <button type="button" class="porter-avatar" [attr.aria-label]="'Cerrar sesión de ' + firstName" (click)="signedOut.emit()">{{ firstName.slice(0, 1).toUpperCase() }}</button>
+      </div>
+    </header>
+
+    <section class="porter-welcome">
+      <div class="porter-welcome-copy"><h1>¡Hola!</h1><p>Panel de portería</p></div>
+      <div class="porter-building-art" aria-hidden="true">
+        <span class="porter-tree tree-one"></span><span class="porter-tree tree-two"></span>
+        <span class="porter-building building-short"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="porter-building building-tall"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="porter-building building-small"><i></i><i></i><i></i><i></i></span>
+        <span class="porter-hill"></span>
+      </div>
+    </section>
+
+    <section class="porter-actions" aria-label="Accesos de portería">
+      @for (action of actions; track action.title; let index = $index) {
+        <button class="porter-action-card" [attr.data-action-index]="index" type="button" (click)="openAction(action.description)">
+          <span class="porter-action-icon" aria-hidden="true"><span>{{ action.icon }}</span><i></i></span>
+          <span class="porter-action-copy"><strong>{{ action.title }}</strong><small>{{ action.subtitle }}</small></span>
+          <span class="porter-action-arrow" aria-hidden="true">→</span>
+        </button>
+      }
+    </section>
+
+    <nav class="porter-bottom-nav" aria-label="Navegación de portería">
+      <button class="porter-nav-item active" type="button" aria-current="page"><span>⌂</span><small>Inicio</small></button>
+      <button class="porter-nav-item" type="button" (click)="openAction(actions[0].description)"><span class="nav-id">▤</span><small>Visitas</small></button>
+      <button class="porter-nav-item" type="button" (click)="openAction(actions[1].description)"><span>✉</span><small>Correspondencia</small></button>
+      <button class="porter-nav-item" type="button" (click)="openAction(actions[2].description)"><span>▤◷</span><small>Historial</small></button>
+    </nav>
+
+    <p class="porter-toast" role="status" aria-live="polite" [hidden]="!activeAction">{{ activeAction }}</p>
+  </div>
+</main>

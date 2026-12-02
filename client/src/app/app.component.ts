@@ -5,13 +5,14 @@ import { HomeComponent } from './pages/home/home.component';
 import { LoginComponent } from './pages/login/login.component';
 import { PasswordRecoveryComponent } from './pages/password-recovery/password-recovery.component';
 import { PasswordResetComponent } from './pages/password-reset/password-reset.component';
+import { PorterHomeComponent } from './pages/porter-home/porter-home.component';
 
-type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'access-denied';
+type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'porter-home' | 'access-denied';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [AccessDeniedComponent, HomeComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent],
+  imports: [AccessDeniedComponent, HomeComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -41,7 +42,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   openProfile(profile: GatherlyProfile): void {
     this.profile = profile;
-    this.page = profile.role && profile.role !== 'portero' ? 'home' : 'access-denied';
+    if (profile.role === 'portero') this.page = 'porter-home';
+    else this.page = profile.role ? 'home' : 'access-denied';
     this.changeDetector.detectChanges();
   }
 

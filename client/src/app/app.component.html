@@ -6,6 +6,8 @@
   <app-password-reset (backToLogin)="page = 'login'" />
 } @else if (page === 'home' && profile) {
   <app-home [profile]="profile" (signedOut)="signOut()" />
+} @else if (page === 'porter-home' && profile) {
+  <app-porter-home [profile]="profile" (signedOut)="signOut()" />
 } @else if (page === 'access-denied') {
   <app-access-denied (signedOut)="signOut()" />
 }

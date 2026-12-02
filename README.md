@@ -29,6 +29,7 @@ Gatherly es una aplicación web progresiva (PWA) para facilitar la comunicación
   - `client/src/app/pages/password-recovery/`: solicitud de recuperación de contraseña.
   - `client/src/app/pages/password-reset/`: cambio de contraseña desde el enlace de recuperación.
   - `client/src/app/pages/home/`: inicio principal según el rol.
+  - `client/src/app/pages/porter-home/`: inicio del rol Portero con visitas, correspondencia e historial.
   - `client/src/app/pages/access-denied/`: vista para roles sin home habilitado.
   - `client/src/app/shared/auth-layout/`: diseño compartido para las pantallas de acceso.
   - `client/public/images/`: imágenes del proyecto, incluido el logo oficial Gatherly.
