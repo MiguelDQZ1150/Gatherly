@@ -33,7 +33,7 @@ export class AppComponent implements OnInit, OnDestroy {
   constructor(private readonly auth: AuthService) {}
 
   ngOnInit(): void {
-    this.authSubscription = this.auth.listenForRecovery(() => { this.clearMessages(); this.view = 'reset'; });
+    this.authSubscription = this.auth.listenForRecovery(() => this.beginPasswordRecovery());
     this.auth.getCurrentProfile().then((profile) => {
       if (profile && this.view === 'login') this.applyProfile(profile);
     });
@@ -72,7 +72,10 @@ export class AppComponent implements OnInit, OnDestroy {
     const { error } = await this.auth.updatePassword(this.newPassword);
     this.busy = false;
     if (error) { this.errorMessage = 'No se pudo actualizar la contraseña. Solicita un enlace nuevo e inténtalo otra vez.'; return; }
+    await this.auth.signOut();
+    this.clearRecoveryUrl();
     this.password = ''; this.newPassword = ''; this.confirmPassword = '';
+    this.userRole = null; this.userEmail = ''; this.userName = 'Usuario';
     this.successMessage = 'Tu contraseña se actualizó correctamente.';
     this.view = 'login';
   }
@@ -142,6 +145,18 @@ export class AppComponent implements OnInit, OnDestroy {
     this.userName = profile.name.split(/\s+/)[0] || 'Usuario';
     this.homeMessage = '';
     this.view = profile.role && profile.role !== 'portero' ? 'authenticated' : 'forbidden';
+  }
+
+  private beginPasswordRecovery(): void {
+    this.clearMessages();
+    this.clearRecoveryUrl();
+    this.view = 'reset';
+  }
+
+  private clearRecoveryUrl(): void {
+    if (window.location.search || window.location.hash) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
   }
 
   private clearMessages(): void { this.errorMessage = ''; this.successMessage = ''; }
