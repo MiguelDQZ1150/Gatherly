@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { AuthService, type GatherlyProfile } from './auth.service';
 import { AccessDeniedComponent } from './pages/access-denied/access-denied.component';
 import { HomeComponent } from './pages/home/home.component';
@@ -20,7 +20,11 @@ export class AppComponent implements OnInit, OnDestroy {
   profile: GatherlyProfile | null = null;
   private authSubscription?: { unsubscribe: () => void };
 
-  constructor(private readonly auth: AuthService, private readonly zone: NgZone) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly zone: NgZone,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
 
   ngOnInit(): void {
     this.authSubscription = this.auth.listenForRecovery(() => this.zone.run(() => {
@@ -38,6 +42,7 @@ export class AppComponent implements OnInit, OnDestroy {
   openProfile(profile: GatherlyProfile): void {
     this.profile = profile;
     this.page = profile.role && profile.role !== 'portero' ? 'home' : 'access-denied';
+    this.changeDetector.detectChanges();
   }
 
   async signOut(): Promise<void> {
