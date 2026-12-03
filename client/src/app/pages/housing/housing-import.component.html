@@ -1,0 +1,30 @@
+<main class="housing">
+  <header><div class="heading">
+    <button class="back" type="button" [disabled]="busy()" (click)="back.emit()">← Volver a Viviendas</button>
+    <h1>Importación masiva</h1>
+  </div></header>
+  <div class="workspace">
+    <section class="panel">
+      <h2>Plantilla Excel</h2>
+      <p>En la hoja <strong>Viviendas</strong>, escribe una fila por apartamento y repite el código de su torre. Por ejemplo, «Torre 1» y «301».</p>
+      <a href="/templates/viviendas.xlsx" download>Descargar plantilla (.xlsx)</a>
+    </section>
+    <section class="panel">
+      <h2>Cargar viviendas</h2>
+      <label>Archivo Excel (.xlsx)
+        <input #file type="file" accept=".xlsx" [disabled]="busy()" (change)="selectFile(file)">
+      </label>
+      <p>Hasta 5000 filas y 5 MB. Las viviendas existentes se omiten.</p>
+      @if (rows().length) {
+        <p>{{ rows().length }} filas listas para importar.</p>
+        <table><caption>Primeras filas</caption><thead><tr><th>Torre</th><th>Apartamento</th></tr></thead>
+          <tbody>@for (row of rows().slice(0, 5); track $index) {
+            <tr><td>{{ row.torre }}</td><td>{{ row.apartamento }}</td></tr>
+          }</tbody>
+        </table>
+        <button class="primary" type="button" [disabled]="busy()" (click)="save(file)">Importar viviendas</button>
+      }
+      <p role="status">{{ busy() ? 'Procesando…' : message() }}</p>
+    </section>
+  </div>
+</main>

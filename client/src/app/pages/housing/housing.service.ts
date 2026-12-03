@@ -8,6 +8,12 @@ export interface Apartment { id: number; codigo: string; piso: number | null }
 export class HousingService {
   private readonly db = inject(SUPABASE_CLIENT);
 
+  async importRows(filas: { torre: string; apartamento: string }[]) {
+    const { data, error } = await this.db.rpc('importar_viviendas', { filas });
+    if (error) throw error;
+    return data as { torres: number; apartamentos: number; omitidos: number };
+  }
+
   towers() {
     return this.readPages<Tower>((from, to) => this.db.from('torres')
       .select('id,codigo,nombre').order('codigo').range(from, to));

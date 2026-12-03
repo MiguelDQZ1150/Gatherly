@@ -1,4 +1,8 @@
 :host { display: block; }
+.choice { display: grid; gap: .6rem; text-align: left; }
+.choice strong { color: #012b6e; font-size: 1.35rem; }
+.choice span { color: #03173c; }
+.choice:hover { border-color: #0378e3; }
 .housing { min-height: 100svh; background: #f4f8fd; color: #03173c; padding-bottom: 2rem; }
 header { background: #012b6e; color: white; }
 .heading, .workspace, .feedback { width: min(100% - 2rem, 62rem); margin-inline: auto; }

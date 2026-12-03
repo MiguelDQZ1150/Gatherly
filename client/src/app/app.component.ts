@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angula
 import { AuthService, type GatherlyProfile } from './auth.service';
 import { AccessDeniedComponent } from './pages/access-denied/access-denied.component';
 import { HomeComponent } from './pages/home/home.component';
-import { HousingComponent } from './pages/housing/housing.component';
+import { HousingMenuComponent } from './pages/housing/housing-menu.component';
 import { LoginComponent } from './pages/login/login.component';
 import { PasswordRecoveryComponent } from './pages/password-recovery/password-recovery.component';
 import { PasswordResetComponent } from './pages/password-reset/password-reset.component';
@@ -13,7 +13,7 @@ type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'porte
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [AccessDeniedComponent, HomeComponent, HousingComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent],
+  imports: [AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })

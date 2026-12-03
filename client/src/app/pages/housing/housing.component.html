@@ -1,8 +1,8 @@
 <main class="housing">
   <header>
     <div class="heading">
-      <button type="button" class="back" (click)="back.emit()">← Volver al inicio</button>
-      <h1>Viviendas</h1>
+      <button type="button" class="back" [disabled]="saving()" (click)="back.emit()">← Volver a Viviendas</button>
+      <h1>Importación manual</h1>
     </div>
   </header>
   <div class="workspace">
