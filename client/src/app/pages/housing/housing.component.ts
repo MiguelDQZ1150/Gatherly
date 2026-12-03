@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HousingService, type Apartment, type Tower } from './housing.service';
+import { HousingService, towerLabel, type Apartment, type Tower } from './housing.service';
 
 @Component({
   selector: 'app-housing',
@@ -21,7 +21,7 @@ export class HousingComponent implements OnInit {
   readonly towersFailed = signal(false);
   readonly apartmentsFailed = signal(false);
   readonly message = signal('');
-  towerCode = '';
+  readonly towerLabel = towerLabel;
   towerName = '';
   apartmentCode = '';
   floor: number | null = null;
@@ -61,18 +61,22 @@ export class HousingComponent implements OnInit {
   }
 
   async createTower() {
-    const code = this.towerCode.trim();
-    if (!code || this.saving()) return;
+    const name = this.towerName.trim();
+    if (!name || this.saving()) return;
+    if (this.towers().some(tower => towerLabel(tower) === name)) {
+      this.message.set('Ya existe una torre con ese nombre.');
+      return;
+    }
     this.saving.set(true);
     this.message.set('');
     try {
-      const tower = await this.housing.addTower(code, this.towerName.trim() || null);
-      this.towers.update(rows => [...rows, tower].sort((a,b) => a.codigo.localeCompare(b.codigo)));
-      this.towerCode = this.towerName = '';
+      const tower = await this.housing.addTower(name);
+      this.towers.update(rows => [...rows, tower].sort((a,b) => towerLabel(a).localeCompare(towerLabel(b))));
+      this.towerName = '';
       await this.selectTower(tower.id);
-      this.message.set('Torre ' + tower.codigo + ' creada.');
+      this.message.set('Se creó «' + towerLabel(tower) + '».');
     } catch (error) {
-      this.showError(error, 'Ya existe una torre con ese código.');
+      this.showError(error, 'Ya existe una torre con ese nombre.');
     } finally { this.saving.set(false); }
   }
 
@@ -91,7 +95,7 @@ export class HousingComponent implements OnInit {
       this.apartments.update(rows => [...rows, apt].sort((a,b) => a.codigo.localeCompare(b.codigo)));
       this.apartmentCode = '';
       this.floor = null;
-      this.message.set('Apartamento ' + apt.codigo + ' creado en la torre ' + tower.codigo + '.');
+      this.message.set('Apartamento ' + apt.codigo + ' creado en ' + towerLabel(tower) + '.');
     } catch (error) {
       this.showError(error, 'Ya existe un apartamento con ese código en esta torre.');
     } finally { this.saving.set(false); }

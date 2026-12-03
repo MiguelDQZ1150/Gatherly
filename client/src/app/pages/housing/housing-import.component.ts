@@ -29,7 +29,7 @@ export class HousingImportComponent {
         throw new Error('No se pudo leer la hoja Viviendas. Utiliza la plantilla descargable.');
       });
       const [header, ...data] = sheet;
-      if (header?.length !== 2 || header[0] !== 'Código de torre' || header[1] !== 'Código de apartamento') {
+      if (header?.length !== 2 || (header[0] !== 'Nombre de torre' && header[0] !== 'Código de torre') || header[1] !== 'Código de apartamento') {
         throw new Error('Conserva los dos encabezados originales de la plantilla.');
       }
       const rows: HousingRow[] = [];
@@ -38,7 +38,7 @@ export class HousingImportComponent {
         const [torre, apartamento] = row.map(value =>
           typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '');
         if (!torre || !apartamento || row.slice(2).some(value => value != null && value !== '')) {
-          throw new Error('Revisa la fila ' + (i + 2) + '. Debe contener los dos códigos.');
+          throw new Error('Revisa la fila ' + (i + 2) + '. Escribe el nombre de la torre y el código del apartamento.');
         }
         rows.push({ torre, apartamento });
       });

@@ -11,9 +11,8 @@
       <form (ngSubmit)="createTower()">
         <fieldset [disabled]="loading() || saving() || towersFailed()">
           <legend>Crear torre</legend>
-          <label>Código <input name="towerCode" [(ngModel)]="towerCode" placeholder="Ej. A" required></label>
-          <label>Nombre (opcional) <input name="towerName" [(ngModel)]="towerName" placeholder="Ej. Torre Norte"></label>
-          <button class="primary" [disabled]="!towerCode.trim()">Crear torre</button>
+          <label>Nombre <input name="towerName" [(ngModel)]="towerName" placeholder="Ej. TORRE 1, Bloque A o Espacio 1" required></label>
+          <button class="primary" [disabled]="!towerName.trim()">Crear torre</button>
         </fieldset>
       </form>
       @if (loading()) {
@@ -25,7 +24,7 @@
         <label class="selection">Seleccionar torre
           <select [ngModel]="selectedId()" (ngModelChange)="selectTower($event)" [disabled]="saving() || loadingApartments()">
             @for (tower of towers(); track tower.id) {
-              <option [ngValue]="tower.id">{{ tower.codigo }} {{ tower.nombre }}</option>
+              <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option>
             }
           </select>
         </label>
@@ -37,7 +36,7 @@
     <section class="panel">
       <h2>Apartamentos</h2>
       @if (selected(); as tower) {
-        <p class="current">Torre {{ tower.codigo }} @if (tower.nombre) { · {{ tower.nombre }} }</p>
+        <p class="current">{{ towerLabel(tower) }}</p>
         <form (ngSubmit)="createApartment()">
           <fieldset [disabled]="saving() || loadingApartments() || apartmentsFailed()">
             <legend>Crear apartamento</legend>
@@ -53,7 +52,7 @@
           <button type="button" (click)="selectTower(tower.id)">Reintentar</button>
         } @else if (apartments().length) {
           <table>
-            <caption>Apartamentos de la torre {{ tower.codigo }}</caption>
+            <caption>Apartamentos de {{ towerLabel(tower) }}</caption>
             <thead><tr><th scope="col">Código</th><th scope="col">Piso</th></tr></thead>
             <tbody>
               @for (apt of apartments(); track apt.id) {

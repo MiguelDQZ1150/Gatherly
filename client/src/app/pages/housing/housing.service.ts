@@ -2,6 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { SUPABASE_CLIENT } from '../../supabase-client';
 
 export interface Tower { id: number; codigo: string; nombre: string | null }
+export function towerLabel(tower: Tower): string {
+  return tower.nombre?.trim() || tower.codigo;
+}
 export interface Apartment { id: number; codigo: string; piso: number | null }
 
 @Injectable({ providedIn: 'root' })
@@ -36,8 +39,8 @@ export class HousingService {
     }
   }
 
-  async addTower(codigo: string, nombre: string | null): Promise<Tower> {
-    const { data, error } = await this.db.from('torres').insert({ codigo, nombre })
+  async addTower(name: string): Promise<Tower> {
+    const { data, error } = await this.db.from('torres').insert({ codigo: name })
       .select('id,codigo,nombre').single();
     if (error) throw error;
     return data;
