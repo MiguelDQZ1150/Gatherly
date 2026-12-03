@@ -19,6 +19,12 @@ export class HomeComponent {
   @Output() signedOut = new EventEmitter<void>();
 
   homeMessage = '';
+  readonly moreModule: HomeModule = {
+    title: 'Más gestiones',
+    description: 'Otros accesos de tu rol',
+    icon: '•••',
+    tone: 'blue',
+  };
 
   get userName(): string {
     return this.profile.name.split(/\s+/)[0] || 'Usuario';
@@ -63,7 +69,7 @@ export class HomeComponent {
       ],
     };
     const role = this.profile.role;
-    return role && role !== 'portero' ? byRole[role] : [];
+    return role && role !== 'portero' ? [...byRole[role], this.moreModule] : [];
   }
 
   openModule(module: HomeModule): void {

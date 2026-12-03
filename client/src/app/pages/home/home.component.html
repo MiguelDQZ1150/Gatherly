@@ -19,7 +19,6 @@
         @for (module of homeModules; track module.title) {
           <button class="module-card" [attr.data-tone]="module.tone" type="button" (click)="openModule(module)"><span class="module-icon" aria-hidden="true">{{ module.icon }}</span><span class="module-copy"><strong>{{ module.title }}</strong><small>{{ module.description }}</small></span><span class="module-arrow" aria-hidden="true">→</span></button>
         }
-        <button class="module-card more-card" type="button" (click)="openModule({ title: 'Más gestiones', description: '', icon: '•••', tone: 'blue' })"><span class="more-dots" aria-hidden="true">•••</span><span class="more-divider"></span><span class="module-copy"><strong>Más gestiones</strong><small>Otros accesos de tu rol</small></span><span class="module-arrow" aria-hidden="true">→</span></button>
       </div>
     </section>
     <button class="announcement-card" type="button" (click)="openModule({ title: 'Comunidad', description: '', icon: '📣', tone: 'blue' })"><span class="announcement-icon" aria-hidden="true">📣</span><span class="announcement-copy"><small>COMUNIDAD</small><strong>Últimos avisos</strong><span>Mantente al día con lo que sucede en tu conjunto.</span></span><span class="announcement-arrow" aria-hidden="true">→</span><span class="announcement-wave" aria-hidden="true"></span></button>
@@ -27,7 +26,7 @@
   <nav class="mobile-home-nav" aria-label="Accesos principales">
     <button class="nav-item active" type="button" aria-current="page"><span>⌂</span><small>Inicio</small></button>
     @for (module of homeModules.slice(0, 3); track module.title) { <button class="nav-item" type="button" (click)="openModule(module)"><span>{{ module.icon }}</span><small>{{ module.title }}</small></button> }
-    <button class="nav-item" type="button" (click)="openModule({ title: 'Más gestiones', description: '', icon: '•••', tone: 'blue' })"><span>•••</span><small>Más</small></button>
+    <button class="nav-item" type="button" (click)="openModule(moreModule)"><span>{{ moreModule.icon }}</span><small>Más</small></button>
   </nav>
   <p class="home-toast" role="status" aria-live="polite" [hidden]="!homeMessage">{{ homeMessage }}</p>
 </main>
