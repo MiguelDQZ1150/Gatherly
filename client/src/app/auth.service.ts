@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
-import { createClient, type AuthChangeEvent, type Session, type SupabaseClient, type User } from '@supabase/supabase-js';
-import { environment } from '../environments/environment';
+import { Injectable, inject } from '@angular/core';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import { SUPABASE_CLIENT } from './supabase-client';
 
 export type GatherlyRole = 'administrador' | 'residente' | 'mantenimiento' | 'portero';
 
@@ -13,7 +13,7 @@ export interface GatherlyProfile {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly client: SupabaseClient = createClient(environment.supabaseUrl, environment.supabasePublishableKey);
+  private readonly client = inject(SUPABASE_CLIENT);
   async signIn(email: string, password: string) {
     const { data, error } = await this.client.auth.signInWithPassword({ email, password });
     return { profile: !error && data.user ? this.toProfile(data.user) : null, error };

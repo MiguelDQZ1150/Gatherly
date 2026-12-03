@@ -17,6 +17,7 @@ interface HomeModule {
 export class HomeComponent {
   @Input({ required: true }) profile!: GatherlyProfile;
   @Output() signedOut = new EventEmitter<void>();
+  @Output() housingRequested = new EventEmitter<void>();
 
   homeMessage = '';
   readonly moreModule: HomeModule = {
@@ -73,6 +74,10 @@ export class HomeComponent {
   }
 
   openModule(module: HomeModule): void {
+    if (module.title === 'Viviendas' && this.profile.role === 'administrador') {
+      this.housingRequested.emit();
+      return;
+    }
     this.homeMessage = `La vista de ${module.title.toLowerCase()} se habilitará en el siguiente paso.`;
   }
 }

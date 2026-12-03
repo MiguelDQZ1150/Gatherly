@@ -5,7 +5,9 @@
 } @else if (page === 'reset') {
   <app-password-reset (backToLogin)="page = 'login'" />
 } @else if (page === 'home' && profile) {
-  <app-home [profile]="profile" (signedOut)="signOut()" />
+  <app-home [profile]="profile" (signedOut)="signOut()" (housingRequested)="page = 'housing'" />
+} @else if (page === 'housing' && profile?.role === 'administrador') {
+  <app-housing (back)="page = 'home'" />
 } @else if (page === 'porter-home' && profile) {
   <app-porter-home [profile]="profile" (signedOut)="signOut()" />
 } @else if (page === 'access-denied') {

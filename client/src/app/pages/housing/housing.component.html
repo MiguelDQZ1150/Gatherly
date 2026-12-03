@@ -1,0 +1,73 @@
+<main class="housing">
+  <header>
+    <div class="heading">
+      <button type="button" class="back" (click)="back.emit()">← Volver al inicio</button>
+      <h1>Viviendas</h1>
+    </div>
+  </header>
+  <div class="workspace">
+    <section class="panel">
+      <h2>Torres</h2>
+      <form (ngSubmit)="createTower()">
+        <fieldset [disabled]="loading() || saving() || towersFailed()">
+          <legend>Crear torre</legend>
+          <label>Código <input name="towerCode" [(ngModel)]="towerCode" placeholder="Ej. A" required></label>
+          <label>Nombre (opcional) <input name="towerName" [(ngModel)]="towerName" placeholder="Ej. Torre Norte"></label>
+          <button class="primary" [disabled]="!towerCode.trim()">Crear torre</button>
+        </fieldset>
+      </form>
+      @if (loading()) {
+        <p role="status">Cargando torres…</p>
+      } @else if (towersFailed()) {
+        <p role="alert">No se pudieron cargar las torres.</p>
+        <button type="button" (click)="loadTowers()">Reintentar</button>
+      } @else if (towers().length) {
+        <label class="selection">Seleccionar torre
+          <select [ngModel]="selectedId()" (ngModelChange)="selectTower($event)" [disabled]="saving() || loadingApartments()">
+            @for (tower of towers(); track tower.id) {
+              <option [ngValue]="tower.id">{{ tower.codigo }} {{ tower.nombre }}</option>
+            }
+          </select>
+        </label>
+      } @else {
+        <p>Crea la primera torre para agregar sus apartamentos.</p>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Apartamentos</h2>
+      @if (selected(); as tower) {
+        <p class="current">Torre {{ tower.codigo }} @if (tower.nombre) { · {{ tower.nombre }} }</p>
+        <form (ngSubmit)="createApartment()">
+          <fieldset [disabled]="saving() || loadingApartments() || apartmentsFailed()">
+            <legend>Crear apartamento</legend>
+            <label>Código <input name="apartmentCode" [(ngModel)]="apartmentCode" placeholder="Ej. 101" required></label>
+            <label>Piso (opcional) <input name="floor" type="number" step="1" [(ngModel)]="floor" placeholder="Ej. 1"></label>
+            <button class="primary" [disabled]="!apartmentCode.trim()">Crear apartamento</button>
+          </fieldset>
+        </form>
+        @if (loadingApartments()) {
+          <p role="status">Cargando apartamentos…</p>
+        } @else if (apartmentsFailed()) {
+          <p role="alert">No se pudieron cargar los apartamentos.</p>
+          <button type="button" (click)="selectTower(tower.id)">Reintentar</button>
+        } @else if (apartments().length) {
+          <table>
+            <caption>Apartamentos de la torre {{ tower.codigo }}</caption>
+            <thead><tr><th scope="col">Código</th><th scope="col">Piso</th></tr></thead>
+            <tbody>
+              @for (apt of apartments(); track apt.id) {
+                <tr><td>{{ apt.codigo }}</td><td>{{ apt.piso ?? 'Sin registrar' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p>Esta torre aún no tiene apartamentos.</p>
+        }
+      } @else {
+        <p>Selecciona una torre para ver sus apartamentos.</p>
+      }
+    </section>
+  </div>
+  <p class="feedback" role="status" [hidden]="!message()">{{ message() }}</p>
+</main>
