@@ -1,5 +1,9 @@
-import 'dotenv/config';
+import { resolve } from 'node:path';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+
+// Workspace scripts run from /server, while the ignored .env lives in the repository root.
+dotenv.config({ path: resolve(process.cwd(), '../.env') });
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),

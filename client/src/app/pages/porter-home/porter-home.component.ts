@@ -17,6 +17,7 @@ interface PorterAction {
 export class PorterHomeComponent {
   @Input({ required: true }) profile!: GatherlyProfile;
   @Output() signedOut = new EventEmitter<void>();
+  @Output() communityRequested = new EventEmitter<void>();
 
   activeAction = '';
 
@@ -24,6 +25,7 @@ export class PorterHomeComponent {
     { title: 'Visitas', subtitle: 'Registrar ingresos y salidas', icon: '▤', description: 'El registro de visitas estará disponible en el siguiente paso.' },
     { title: 'Correspondencia', subtitle: 'Recibir y entregar paquetes', icon: '▣', description: 'La gestión de correspondencia estará disponible en el siguiente paso.' },
     { title: 'Historial de visitas', subtitle: 'Consultar movimientos registrados', icon: '◷', description: 'El historial estará disponible en el siguiente paso.' },
+    { title: 'Comunidad', subtitle: 'Comunicados y publicaciones', icon: '◎', description: 'Abrir comunidad.' },
   ];
 
   get firstName(): string {
@@ -31,6 +33,7 @@ export class PorterHomeComponent {
   }
 
   openAction(title: string): void {
+    if (title === 'Abrir comunidad.') { this.communityRequested.emit(); return; }
     this.activeAction = title;
   }
 }

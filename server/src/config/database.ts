@@ -1,10 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Pool } from 'pg';
 import { env } from './env.js';
 
 // PostgreSQL remoto de Supabase. La conexión TLS se mantiene validando el certificado.
-const ssl = env.DATABASE_SSL_CA_PATH
-  ? { ca: readFileSync(env.DATABASE_SSL_CA_PATH, 'utf8'), rejectUnauthorized: true }
+const configuredCa = env.DATABASE_SSL_CA_PATH
+  ? [resolve(process.cwd(), env.DATABASE_SSL_CA_PATH), resolve(process.cwd(), '..', env.DATABASE_SSL_CA_PATH)].find(existsSync)
+  : undefined;
+const ssl = configuredCa
+  ? { ca: readFileSync(configuredCa, 'utf8'), rejectUnauthorized: true }
   : { rejectUnauthorized: true };
 
 export const database = new Pool({

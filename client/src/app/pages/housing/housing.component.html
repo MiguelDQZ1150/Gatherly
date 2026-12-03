@@ -15,6 +15,10 @@
           <button class="primary" [disabled]="!towerName.trim()">Crear torre</button>
         </fieldset>
       </form>
+    </section>
+
+    <section class="panel">
+      <h2>Apartamentos</h2>
       @if (loading()) {
         <p role="status">Cargando torres…</p>
       } @else if (towersFailed()) {
@@ -31,12 +35,7 @@
       } @else {
         <p>Crea la primera torre para agregar sus apartamentos.</p>
       }
-    </section>
-
-    <section class="panel">
-      <h2>Apartamentos</h2>
       @if (selected(); as tower) {
-        <p class="current">{{ towerLabel(tower) }}</p>
         <form (ngSubmit)="createApartment()">
           <fieldset [disabled]="saving() || loadingApartments() || apartmentsFailed()">
             <legend>Crear apartamento</legend>
@@ -50,23 +49,59 @@
         } @else if (apartmentsFailed()) {
           <p role="alert">No se pudieron cargar los apartamentos.</p>
           <button type="button" (click)="selectTower(tower.id)">Reintentar</button>
-        } @else if (apartments().length) {
-          <table>
-            <caption>Apartamentos de {{ towerLabel(tower) }}</caption>
-            <thead><tr><th scope="col">Código</th><th scope="col">Piso</th></tr></thead>
-            <tbody>
-              @for (apt of apartments(); track apt.id) {
-                <tr><td>{{ apt.codigo }}</td><td>{{ apt.piso ?? 'Sin registrar' }}</td></tr>
-              }
-            </tbody>
-          </table>
-        } @else {
-          <p>Esta torre aún no tiene apartamentos.</p>
         }
-      } @else {
-        <p>Selecciona una torre para ver sus apartamentos.</p>
       }
     </section>
+    @if (selected(); as tower) {
+      @if (!loadingApartments() && !apartmentsFailed()) {
+        <section class="panel apartment-list">
+          <div class="list-heading">
+            <h2 id="apartments-title">Apartamentos de {{ towerLabel(tower) }}</h2>
+            <label>Buscar apartamento
+              <input type="search" placeholder="Código o piso" [ngModel]="search()"
+                (ngModelChange)="search.set($event); cancelAction()" [disabled]="saving()">
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table aria-labelledby="apartments-title">
+              <thead><tr><th scope="col">Código</th><th scope="col">Piso</th><th scope="col">Acciones</th></tr></thead>
+              <tbody>
+                @for (apt of visibleApartments(); track apt.id) {
+                  <tr>
+                    @if (editing && editing.id === apt.id) {
+                      <td><input aria-label="Editar código" [(ngModel)]="editing.codigo" [disabled]="saving()" required></td>
+                      <td><input aria-label="Editar piso" type="number" step="1" [(ngModel)]="editing.piso" [disabled]="saving()"></td>
+                      <td><div class="actions">
+                        <button type="button" (click)="saveEdit()" [disabled]="saving() || !editing.codigo.trim()">Guardar</button>
+                        <button type="button" (click)="cancelAction()" [disabled]="saving()">Cancelar</button>
+                      </div></td>
+                    } @else {
+                      <th scope="row">{{ apt.codigo }}</th><td>{{ apt.piso ?? 'Sin registrar' }}</td>
+                      <td>
+                        @if (deleting === apt.id) {
+                          <p class="prompt">¿Borrar {{ apt.codigo }} de {{ towerLabel(tower) }}?</p>
+                          <div class="actions">
+                            <button type="button" class="danger" (click)="confirmDelete(apt)" [disabled]="saving()">Confirmar borrado</button>
+                            <button type="button" (click)="cancelAction()" [disabled]="saving()">Cancelar</button>
+                          </div>
+                        } @else {
+                          <div class="actions">
+                            <button type="button" (click)="startEdit(apt)" [disabled]="saving()">Editar</button>
+                            <button type="button" class="danger" (click)="cancelAction(); deleting = apt.id; message.set('')" [disabled]="saving()">Borrar</button>
+                          </div>
+                        }
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3">{{ apartments().length ? 'No se encontraron apartamentos con esa búsqueda.' : 'Esta torre aún no tiene apartamentos.' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
   </div>
   <p class="feedback" role="status" [hidden]="!message()">{{ message() }}</p>
 </main>

@@ -5,11 +5,17 @@
 } @else if (page === 'reset') {
   <app-password-reset (backToLogin)="page = 'login'" />
 } @else if (page === 'home' && profile) {
-  <app-home [profile]="profile" (signedOut)="signOut()" (housingRequested)="page = 'housing'" />
+  <app-home [profile]="profile" (signedOut)="signOut()" (housingRequested)="page = 'housing'" (usersRequested)="page = 'users'" (communityRequested)="openCommunity()" (reservationsRequested)="openReservations()" />
 } @else if (page === 'housing' && profile?.role === 'administrador') {
   <app-housing-menu (back)="page = 'home'" />
+} @else if (page === 'users' && profile?.role === 'administrador') {
+  <app-users (back)="page = 'home'" />
+} @else if (page === 'community' && profile) {
+  <app-community [profile]="profile" (back)="page = profile.role === 'portero' ? 'porter-home' : 'home'" />
+} @else if (page === 'reservations' && profile && (profile.role === 'administrador' || profile.role === 'residente')) {
+  <app-reservations [profile]="profile" (back)="page = 'home'" />
 } @else if (page === 'porter-home' && profile) {
-  <app-porter-home [profile]="profile" (signedOut)="signOut()" />
+  <app-porter-home [profile]="profile" (signedOut)="signOut()" (communityRequested)="openCommunity()" />
 } @else if (page === 'access-denied') {
   <app-access-denied (signedOut)="signOut()" />
 }

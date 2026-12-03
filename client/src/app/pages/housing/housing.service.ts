@@ -52,4 +52,17 @@ export class HousingService {
     if (error) throw error;
     return data;
   }
+
+  async updateApartment(towerId: number, id: number, codigo: string, piso: number | null): Promise<Apartment> {
+    const { data, error } = await this.db.from('apartamentos').update({ codigo, piso })
+      .eq('torre_id', towerId).eq('id', id).select('id,codigo,piso').single();
+    if (error) throw error;
+    return data;
+  }
+
+  async deleteApartment(towerId: number, id: number): Promise<void> {
+    const { error } = await this.db.from('apartamentos').delete()
+      .eq('torre_id', towerId).eq('id', id).select('id').single();
+    if (error) throw error;
+  }
 }

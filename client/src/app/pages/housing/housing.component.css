@@ -19,10 +19,24 @@ label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
 input, select { width: 100%; min-height: 44px; padding: .6rem .8rem; font: inherit; color: #03173c; background: white; border: 1px solid #99b4d4; border-radius: .55rem; }
 .primary { min-height: 44px; padding: .65rem 1rem; border: 0; border-radius: .6rem; background: #004fb2; color: white; font-weight: 650; }
 button:disabled, fieldset:disabled button { opacity: .55; cursor: default; }
-.selection, table { margin-top: 1.5rem; }
+.selection { margin-bottom: 1.5rem; }
+.apartment-list { grid-column: 1 / -1; }
+.list-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
+.list-heading h2 { margin: 0; overflow-wrap: anywhere; }
+.table-scroll { overflow-x: auto; margin-top: 1rem; }
+.apartment-list table { margin: 0; border: 1px solid #d6e4f4; }
+.apartment-list thead th { background: #012b6e; color: white; }
+.apartment-list tbody th { background: transparent; }
+.apartment-list tbody tr:nth-child(even) { background: #f4f8fd; }
+.apartment-list td, .apartment-list th { border: 1px solid #d6e4f4; }
+.apartment-list td input { min-width: 5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.actions button { background: white; border: 1px solid #b4cbe5; padding: .45rem .65rem; border-radius: .4rem; }
+.actions .danger, .prompt { color: #923328; }
+.prompt { margin: 0 0 .4rem; }
+table { margin-top: 1.5rem; }
 table { width: 100%; border-collapse: collapse; overflow-wrap: anywhere; }
 th, td { text-align: left; padding: .65rem; border-bottom: 1px solid #d6e4f4; }
 th { background: #eef5fd; color: #012b6e; }
-.current { color: #004fb2; font-weight: 600; overflow-wrap: anywhere; }
 .feedback { position: sticky; bottom: 1rem; padding: .9rem 1rem; border-radius: .6rem; background: #03173c; color: white; }
 @media (max-width: 680px) { .workspace { grid-template-columns: 1fr; } }

@@ -13,6 +13,14 @@ export class HousingComponent implements OnInit {
   private readonly housing = inject(HousingService);
   readonly towers = signal<Tower[]>([]);
   readonly apartments = signal<Apartment[]>([]);
+  readonly search = signal('');
+  readonly visibleApartments = computed(() => {
+    const term = this.search().trim().toLocaleLowerCase();
+    return this.apartments().filter(apt => apt.codigo.toLocaleLowerCase().includes(term) ||
+      String(apt.piso ?? 'Sin registrar').toLowerCase().includes(term));
+  });
+  editing: Apartment | null = null;
+  deleting: number | null = null;
   readonly selectedId = signal<number | null>(null);
   readonly selected = computed(() => this.towers().find(t => t.id === this.selectedId()));
   readonly loading = signal(true);
@@ -43,6 +51,8 @@ export class HousingComponent implements OnInit {
   }
 
   async selectTower(id: number) {
+    this.search.set('');
+    this.cancelAction();
     this.selectedId.set(id);
     this.apartments.set([]);
     this.apartmentCode = '';
@@ -84,7 +94,7 @@ export class HousingComponent implements OnInit {
     const tower = this.selected();
     const code = this.apartmentCode.trim();
     if (!tower || !code || this.saving() || this.loadingApartments()) return;
-    if (this.floor !== null && (!Number.isInteger(this.floor) || this.floor < -2147483648 || this.floor > 2147483647)) {
+    if (!this.validFloor(this.floor)) {
       this.message.set('Ingresa un piso entero válido.');
       return;
     }
@@ -104,5 +114,58 @@ export class HousingComponent implements OnInit {
   private showError(error: unknown, duplicate: string) {
     const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
     this.message.set(code === '23505' ? duplicate : 'No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.');
+  }
+
+  cancelAction() {
+    this.editing = null;
+    this.deleting = null;
+  }
+
+  startEdit(apt: Apartment) {
+    this.deleting = null;
+    this.editing = { ...apt };
+    this.message.set('');
+  }
+
+  private validFloor(value: number | null) {
+    return value === null || (Number.isInteger(value) && value >= -2147483648 && value <= 2147483647);
+  }
+
+  async saveEdit() {
+    const draft = this.editing;
+    const tower = this.selected();
+    if (!draft || !tower || this.saving() || !draft.codigo.trim()) return;
+    if (!this.validFloor(draft.piso)) {
+      this.message.set('Ingresa un piso entero válido.');
+      return;
+    }
+    this.saving.set(true);
+    try {
+      const saved = await this.housing.updateApartment(tower.id, draft.id, draft.codigo.trim(), draft.piso);
+      this.apartments.update(rows => rows.map(row => row.id === saved.id ? saved : row)
+        .sort((a, b) => a.codigo.localeCompare(b.codigo)));
+      this.cancelAction();
+      this.message.set('Cambios guardados en el apartamento ' + saved.codigo + '.');
+    } catch (error) {
+      this.showError(error, 'Ya existe un apartamento con ese código en esta torre.');
+    } finally { this.saving.set(false); }
+  }
+
+  async confirmDelete(apt: Apartment) {
+    const tower = this.selected();
+    if (!tower || this.deleting !== apt.id || this.saving()) return;
+    this.saving.set(true);
+    try {
+      await this.housing.deleteApartment(tower.id, apt.id);
+      this.apartments.update(rows => rows.filter(row => row.id !== apt.id));
+      this.message.set('Se borró el apartamento ' + apt.codigo + '.');
+    } catch (error) {
+      const linked = error && typeof error === 'object' && 'code' in error && error.code === '23503';
+      this.message.set(linked ? 'Este apartamento tiene registros asociados y no se puede borrar.'
+        : 'No se pudo borrar el apartamento. Comprueba tu acceso y vuelve a intentarlo.');
+    } finally {
+      this.cancelAction();
+      this.saving.set(false);
+    }
   }
 }

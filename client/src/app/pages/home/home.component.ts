@@ -18,6 +18,9 @@ export class HomeComponent {
   @Input({ required: true }) profile!: GatherlyProfile;
   @Output() signedOut = new EventEmitter<void>();
   @Output() housingRequested = new EventEmitter<void>();
+  @Output() usersRequested = new EventEmitter<void>();
+  @Output() communityRequested = new EventEmitter<void>();
+  @Output() reservationsRequested = new EventEmitter<void>();
 
   homeMessage = '';
   readonly moreModule: HomeModule = {
@@ -66,6 +69,7 @@ export class HomeComponent {
         { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: '🧰', tone: 'green' },
         { title: 'Actividades', description: 'Registra avances y evidencias', icon: '📝', tone: 'blue' },
         { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: '🔔', tone: 'sky' },
+        { title: 'Comunidad', description: 'Comunicados y publicaciones', icon: '📣', tone: 'cyan' },
         { title: 'Historial técnico', description: 'Consulta intervenciones autorizadas', icon: '🏢', tone: 'cyan' },
       ],
     };
@@ -74,6 +78,18 @@ export class HomeComponent {
   }
 
   openModule(module: HomeModule): void {
+    if (module.title === 'Reservas' && ['administrador', 'residente'].includes(this.profile.role ?? '')) {
+      this.reservationsRequested.emit();
+      return;
+    }
+    if (module.title === 'Comunidad') {
+      this.communityRequested.emit();
+      return;
+    }
+    if (module.title === 'Usuarios' && this.profile.role === 'administrador') {
+      this.usersRequested.emit();
+      return;
+    }
     if (module.title === 'Viviendas' && this.profile.role === 'administrador') {
       this.housingRequested.emit();
       return;

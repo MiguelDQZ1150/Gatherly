@@ -1,0 +1,70 @@
+<main class="users-page">
+  <header><div class="users-heading">
+    <button class="back" type="button" (click)="back.emit()">← Volver al inicio</button>
+    <div class="title-row"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios</h1></div><div class="header-actions"><button class="header-secondary" type="button" (click)="downloadTemplate()">Descargar plantilla</button><label class="primary file-button" [class.disabled]="parsingFile()"><input type="file" accept=".xlsx" (change)="readImportFile($event)" [disabled]="parsingFile()">{{ parsingFile() ? 'Leyendo Excel…' : 'Importar Excel' }}</label><button class="primary" type="button" (click)="startCreate()">Nuevo usuario</button></div></div>
+  </div></header>
+
+  <section class="directory" aria-labelledby="directory-title">
+    <div class="directory-heading"><div><h2 id="directory-title">Directorio de usuarios</h2><p>{{ visible().length }} resultados</p></div></div>
+    <div class="filters">
+      <label>Buscar<input type="search" placeholder="Nombre, correo o rol" [ngModel]="query()" (ngModelChange)="query.set($event)"></label>
+      <label>Rol<select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
+        <option value="todos">Todos los roles</option>
+        @for (role of roles; track role.value) { <option [value]="role.value">{{ role.label }}</option> }
+      </select></label>
+      <label>Estado<select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="todos">Todos</option><option value="true">Activo</option><option value="false">Inactivo</option>
+      </select></label>
+    </div>
+    @if (error()) { <p class="alert" role="alert">{{ error() }}</p><button type="button" (click)="reload()">Reintentar</button> }
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (importSummary()) { <p class="notice" role="status">{{ importSummary() }}</p> }
+    @if (importRejected().length) {
+      <div class="import-report"><h3>Filas que no se importaron</h3><ul>@for (row of importRejected(); track row.fila) { <li>Fila {{ row.fila }} ({{ row.correo || 'sin correo' }}): {{ row.motivo }}</li> }</ul></div>
+    }
+    @if (importRows().length) {
+      <section class="import-preview" aria-labelledby="preview-title">
+        <div class="preview-heading"><div><h3 id="preview-title">Revisar archivo: {{ importRows().length }} filas</h3><p>Confirma los datos antes de crear las cuentas. Las contraseñas iniciales no se muestran aquí.</p></div><button class="close-preview" type="button" (click)="clearImport()">Cancelar</button></div>
+        <div class="table-scroll"><table><thead><tr><th>Fila</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Validación</th></tr></thead><tbody>
+          @for (row of importRows(); track row.fila) { <tr [class.invalid-row]="row.errors.length"><td>{{ row.fila }}</td><td>{{ row.nombre || '—' }}</td><td>{{ row.correo || '—' }}</td><td>{{ roleLabel(row.rol) }}</td><td>{{ row.activo ? 'Activo' : 'Inactivo' }}</td><td>{{ row.errors.length ? row.errors.join(' ') : 'Lista' }}</td></tr> }
+        </tbody></table></div>
+        <div class="preview-actions"><span>{{ validImportCount() }} listas para importar · máximo 100</span><button class="primary" type="button" [disabled]="importing() || validImportCount() === 0" (click)="submitImport()">{{ importing() ? 'Importando…' : 'Importar usuarios' }}</button></div>
+      </section>
+    }
+    @if (loading()) { <p role="status">Cargando usuarios…</p> }
+    @else {
+      <div class="table-scroll"><table>
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          @for (user of visible(); track user.id) {
+            <tr>
+              <th scope="row">{{ user.nombre }}</th><td>{{ user.correo }}</td>
+              <td>{{ roleLabel(user.rol) }}</td><td><span class="status" [class.inactive]="!user.activo">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
+              <td><div class="actions"><button type="button" (click)="startEdit(user)">Editar</button>
+                <button type="button" (click)="toggle(user)" [disabled]="saving()">{{ user.activo ? 'Desactivar' : 'Activar' }}</button></div></td>
+            </tr>
+          } @empty { <tr><td colspan="5">No hay usuarios para esos filtros.</td></tr> }
+        </tbody>
+      </table></div>
+    }
+  </section>
+
+  @if (mode() !== 'closed') {
+    <div class="overlay" (click)="closeForm()">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="form-title" (click)="$event.stopPropagation()">
+        <div class="dialog-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h2 id="form-title">{{ mode() === 'create' ? 'Nuevo usuario' : 'Editar usuario' }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="closeForm()">×</button></div>
+        <form (ngSubmit)="save()">
+          <fieldset [disabled]="saving()">
+            <label>Nombre<input name="nombre" [(ngModel)]="draft.nombre" maxlength="150" required></label>
+            <label>Correo electrónico<input name="correo" type="email" [(ngModel)]="draft.correo" [readonly]="mode() === 'edit'" required></label>
+            @if (mode() === 'create') { <label>Contraseña inicial<input name="password" type="password" [(ngModel)]="draft.password" minlength="8" autocomplete="new-password" required></label> }
+            <label>Rol<select name="rol" [(ngModel)]="draft.rol">@for (role of roles; track role.value) { <option [value]="role.value">{{ role.label }}</option> }</select></label>
+            <label class="check"><input type="checkbox" name="activo" [(ngModel)]="draft.activo"> Cuenta activa</label>
+            @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+            <div class="dialog-actions"><button type="button" class="secondary" (click)="closeForm()">Cancelar</button><button class="primary" type="submit">{{ saving() ? 'Guardando…' : 'Guardar' }}</button></div>
+          </fieldset>
+        </form>
+      </section>
+    </div>
+  }
+</main>

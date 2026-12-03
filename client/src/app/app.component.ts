@@ -7,13 +7,16 @@ import { LoginComponent } from './pages/login/login.component';
 import { PasswordRecoveryComponent } from './pages/password-recovery/password-recovery.component';
 import { PasswordResetComponent } from './pages/password-reset/password-reset.component';
 import { PorterHomeComponent } from './pages/porter-home/porter-home.component';
+import { UsersComponent } from './pages/users/users.component';
+import { CommunityComponent } from './pages/community/community.component';
+import { ReservationsComponent } from './pages/reservations/reservations.component';
 
-type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'porter-home' | 'access-denied';
+type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'users' | 'community' | 'reservations' | 'porter-home' | 'access-denied';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent],
+  imports: [AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent, UsersComponent, CommunityComponent, ReservationsComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -45,6 +48,18 @@ export class AppComponent implements OnInit, OnDestroy {
     this.profile = profile;
     if (profile.role === 'portero') this.page = 'porter-home';
     else this.page = profile.role ? 'home' : 'access-denied';
+    this.changeDetector.detectChanges();
+  }
+
+  openCommunity(): void {
+    if (!this.profile) return;
+    this.page = 'community';
+    this.changeDetector.detectChanges();
+  }
+
+  openReservations(): void {
+    if (!this.profile || !['administrador', 'residente'].includes(this.profile.role ?? '')) return;
+    this.page = 'reservations';
     this.changeDetector.detectChanges();
   }
 

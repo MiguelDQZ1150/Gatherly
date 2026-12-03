@@ -1,0 +1,159 @@
+<main class="reservations-page">
+  <header class="reservations-header">
+    <div class="reservations-topbar">
+      <button class="back-button" type="button" (click)="back.emit()">← Volver al inicio</button>
+      <a class="reservations-brand" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"></a>
+    </div>
+    <section class="reservations-hero">
+      <div><p class="eyebrow">ESPACIOS DE TU CONJUNTO</p><h1>Reservas</h1>
+        <p>{{ isAdmin ? 'Administra los espacios comunes y responde las solicitudes.' : 'Elige un espacio y solicita el horario que necesitas.' }}</p></div>
+      <span class="hero-icon" aria-hidden="true">📅</span>
+    </section>
+  </header>
+
+  @if (isAdmin) {
+    <nav class="reservation-tabs" aria-label="Gestión de reservas">
+      <button type="button" [class.selected]="adminTab() === 'spaces'" (click)="adminTab.set('spaces')">🏢 Espacios</button>
+      <button type="button" [class.selected]="adminTab() === 'requests'" (click)="adminTab.set('requests')">📋 Solicitudes <small>{{ pendingCount }}</small></button>
+      <button type="button" [class.selected]="adminTab() === 'community'" (click)="openCommunityBookingTab()">📣 Reserva comunitaria</button>
+    </nav>
+  }
+
+  <section class="reservations-content">
+    @if (error()) { <div class="alert" role="alert"><span>{{ error() }}</span><button type="button" (click)="reload()">Reintentar</button></div> }
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (loading()) { <div class="loading-card" role="status"><span class="loader"></span><p>Cargando reservas…</p></div> }
+    @else if (isAdmin && adminTab() === 'spaces') {
+      <div class="section-heading"><div><p class="eyebrow">ZONAS CONFIGURABLES</p><h2>Espacios comunes</h2><p>Crea las zonas disponibles, como el salón o la zona de asados. Puedes agregar otras después.</p></div></div>
+      <section class="space-editor" aria-label="Crear o editar espacio común">
+        <div class="editor-heading"><span class="editor-icon">{{ editingSpaceId ? '✏️' : '＋' }}</span><div><h3>{{ editingSpaceId ? 'Editar espacio' : 'Agregar un espacio' }}</h3><p>Los espacios activos aparecerán para los residentes.</p></div></div>
+        <form (ngSubmit)="saveSpace()">
+          <div class="space-form-fields">
+            <label>Nombre del espacio<input name="nombre" [(ngModel)]="spaceDraft.nombre" maxlength="120" placeholder="Ej. Salón de eventos" required></label>
+            <label>Capacidad máxima <span class="optional-label">opcional</span><input name="capacidad" type="number" min="1" max="10000" [(ngModel)]="spaceDraft.capacidad" placeholder="Ej. 40"></label>
+          </div>
+          <label class="rules-label">Reglas o información <span class="optional-label">opcional</span><textarea name="reglas" [(ngModel)]="spaceDraft.reglas" rows="3" maxlength="2000" placeholder="Horarios, condiciones de uso u otras indicaciones"></textarea></label>
+          <div class="editor-actions">@if (editingSpaceId) { <button class="secondary-button" type="button" (click)="resetSpaceDraft()">Cancelar edición</button> }
+            <button class="primary-button" type="submit" [disabled]="saving() || !spaceDraft.nombre.trim()">{{ saving() ? 'Guardando…' : editingSpaceId ? 'Guardar cambios' : '＋ Agregar espacio' }}</button></div>
+        </form>
+      </section>
+      <div class="list-heading"><div><h3>Espacios configurados</h3><span>{{ spaces().length }} en total</span></div></div>
+      @if (spaces().length) {
+        <div class="space-list">
+          @for (space of spaces(); track space.id) {
+            <article class="space-card" [class.inactive]="!space.activo">
+              <div class="space-symbol" aria-hidden="true">{{ space.nombre.toLowerCase().includes('asado') ? '🔥' : space.nombre.toLowerCase().includes('salón') || space.nombre.toLowerCase().includes('salon') ? '🎉' : '🏢' }}</div>
+              <div class="space-copy"><div class="space-title"><h3>{{ space.nombre }}</h3><span class="space-status" [class.disabled-status]="!space.activo">{{ space.activo ? 'Disponible' : 'Desactivado' }}</span></div>
+                <p>{{ space.capacidad ? 'Hasta ' + space.capacidad + ' personas' : 'Sin límite de capacidad' }}</p>@if (space.reglas) { <small>{{ space.reglas }}</small> }
+              </div>
+              <div class="space-actions"><button class="text-button" type="button" (click)="editSpace(space)">Editar</button><button class="text-button" [class.enable-action]="!space.activo" type="button" [disabled]="saving()" (click)="toggleSpace(space)">{{ space.activo ? 'Desactivar' : 'Activar' }}</button></div>
+            </article>
+          }
+        </div>
+      } @else { <div class="empty-state"><span>🏢</span><h3>Aún no hay espacios</h3><p>Agrega el primero para que los residentes puedan solicitar reservas.</p></div> }
+    } @else if (isAdmin && adminTab() === 'community') {
+      <div class="section-heading"><div><p class="eyebrow">ORGANIZACIÓN DEL CONJUNTO</p><h2>Reservar para la comunidad</h2><p>Programa una reunión o actividad comunitaria. Esta reserva se confirma al crearla y bloquea ese horario.</p></div></div>
+      @if (activeSpaces.length) {
+        <section class="booking-card">
+          <div class="booking-heading"><span>📣</span><div><h3>Actividad de la comunidad</h3><p>Los residentes podrán verla en su consulta de disponibilidad.</p></div></div>
+          <form (ngSubmit)="createCommunityBooking()">
+            <div class="booking-fields">
+              <label>Espacio<select name="espacio" [ngModel]="reservationDraft.espacioId" (ngModelChange)="onSpaceChange($event)" required><option value="" disabled>Seleccionar espacio</option>@for (space of activeSpaces; track space.id) { <option [value]="space.id">{{ space.nombre }}@if (space.capacidad) { · máx. {{ space.capacidad }} personas }</option> }</select></label>
+              <label>Fecha<input name="fecha" type="date" [min]="dateMin" [ngModel]="reservationDraft.fecha" (ngModelChange)="onDateChange($event)" required></label>
+              <label>Desde<input name="inicia" type="time" [(ngModel)]="reservationDraft.inicia" required></label>
+              <label>Hasta<input name="termina" type="time" [(ngModel)]="reservationDraft.termina" required></label>
+              <label>Asistentes <span class="optional-label">opcional</span><input name="asistentes" type="number" min="1" max="10000" [(ngModel)]="reservationDraft.asistentes" placeholder="Cantidad"></label>
+              <label>Motivo<input name="motivo" [(ngModel)]="communityReservationDraft.motivo" maxlength="180" placeholder="Ej. Reunión comunitaria" required></label>
+            </div>
+            <section class="availability-card" aria-live="polite" aria-label="Disponibilidad del espacio">
+              <div class="availability-heading"><span aria-hidden="true">🕒</span><div><h4>Disponibilidad</h4><p>{{ reservationDraft.fecha }}</p></div></div>
+              @if (availabilityLoading()) { <p class="availability-message">Consultando horarios ocupados…</p> }
+              @else if (availabilityError()) { <p class="availability-message unavailable-message">{{ availabilityError() }}</p> }
+              @else if (availability(); as day) {
+                @if (day.ocupaciones.length) {
+                  <div class="availability-list">@for (occupancy of day.ocupaciones; track occupancy.inicia_en + occupancy.estado) {
+                    <div class="availability-item" [attr.data-state]="occupancy.estado"><span>{{ formatTime(occupancy.inicia_en) }} – {{ formatTime(occupancy.termina_en) }}</span><small>{{ occupancy.estado === 'aprobada' ? 'Ocupado · aprobado' : 'Solicitud en revisión' }}</small></div>
+                  }</div>
+                } @else { <p class="availability-message">No hay reservas ni solicitudes para esa fecha.</p> }
+              } @else { <p class="availability-message">Selecciona un espacio y una fecha para consultar los horarios.</p> }
+              <p class="slot-feedback" [class.available]="selectedSlotAvailable" [class.unavailable]="!selectedSlotAvailable">{{ selectedSlotMessage }}</p>
+            </section>
+            <button class="primary-button booking-submit" type="submit" [disabled]="saving() || !reservationDraft.espacioId || !selectedSlotAvailable || !communityReservationDraft.motivo.trim()">{{ saving() ? 'Guardando…' : 'Confirmar reserva comunitaria' }}</button>
+          </form>
+        </section>
+      } @else { <div class="empty-state"><span>🏢</span><h3>No hay espacios activos</h3><p>Agrega o activa un espacio desde la pestaña Espacios para crear una reserva comunitaria.</p></div> }
+    } @else if (isAdmin) {
+      <div class="section-heading"><div><p class="eyebrow">REVISIÓN DE SOLICITUDES</p><h2>Solicitudes de reserva</h2><p>Solo las reservas aprobadas quedan confirmadas.</p></div><button class="refresh-button" type="button" (click)="reload()">↻ Actualizar</button></div>
+      @if (requests().length) {
+        <div class="request-list">
+          @for (item of requests(); track item.id) {
+            <article class="request-card" [attr.data-state]="item.estado">
+              <div class="request-main"><div class="request-icon" aria-hidden="true">📅</div><div class="request-details">
+                <div class="request-heading"><h3>{{ item.espacio }}</h3><span class="status-pill" [attr.data-state]="item.estado">{{ statusLabel(item.estado) }}</span></div>
+                <p class="request-time">{{ formatDate(item.inicia_en) }} · {{ formatTime(item.inicia_en) }} – {{ formatTime(item.termina_en) }}</p>
+                <p class="request-person">@if (item.alcance === 'comunidad') { Administración · Reserva para toda la comunidad } @else { {{ item.solicitante }} · {{ item.apartamento }} }@if (item.asistentes) { · {{ item.asistentes }} asistentes }</p>
+                @if (item.motivo_reserva) { <p class="decision-reason"><strong>Actividad:</strong> {{ item.motivo_reserva }}</p> }
+                @if (item.motivo_decision) { <p class="decision-reason"><strong>Motivo:</strong> {{ item.motivo_decision }}</p> }
+              </div></div>
+              @if (item.estado === 'solicitada') {
+                @if (rejectingId() === item.id) {
+                  <form class="reject-form" (ngSubmit)="decide(item, 'rechazada')"><label [for]="'reject-reason-' + item.id">Motivo para el residente</label><textarea [id]="'reject-reason-' + item.id" name="motivo" [(ngModel)]="reasonDraft" maxlength="1000" rows="2" required placeholder="Explica por qué no se puede aprobar"></textarea>
+                    <div><button class="secondary-button" type="button" (click)="cancelReject()">Cancelar</button><button class="reject-button" type="submit" [disabled]="saving() || !reasonDraft.trim()">{{ saving() ? 'Enviando…' : 'Confirmar rechazo' }}</button></div></form>
+                } @else {
+                  <div class="request-actions"><button class="approve-button" type="button" [disabled]="saving()" (click)="decide(item, 'aprobada')">✓ Aprobar</button><button class="reject-button" type="button" [disabled]="saving()" (click)="startReject(item)">Rechazar</button></div>
+                }
+              }
+            </article>
+          }
+        </div>
+      } @else { <div class="empty-state"><span>📋</span><h3>No hay solicitudes todavía</h3><p>Cuando un residente solicite un espacio, podrás revisarlo aquí.</p></div> }
+    } @else {
+      <div class="section-heading"><div><p class="eyebrow">TU PRÓXIMO PLAN</p><h2>Solicitar un espacio</h2><p>Envía tu solicitud y espera la aprobación de la administración.</p></div></div>
+      @if (spaces().length) {
+        <section class="booking-card">
+          <div class="booking-heading"><span>🗓️</span><div><h3>Elige espacio y horario</h3><p>La reserva se confirma únicamente cuando administración la aprueba.</p></div></div>
+          @if (!apartments().length) { <div class="inline-info">Tu usuario aún no tiene un apartamento asociado. Pide al administrador que lo vincule desde Viviendas.</div> }
+          <form (ngSubmit)="requestSpace()">
+            <div class="booking-fields">
+              <label>Espacio<select name="espacio" [ngModel]="reservationDraft.espacioId" (ngModelChange)="onSpaceChange($event)" required><option value="" disabled>Seleccionar espacio</option>@for (space of spaces(); track space.id) { @if (space.activo) { <option [value]="space.id">{{ space.nombre }}@if (space.capacidad) { · máx. {{ space.capacidad }} personas }</option> } }</select></label>
+              <label>Apartamento<select name="apartamento" [(ngModel)]="reservationDraft.apartamentoId" required><option value="" disabled>Seleccionar apartamento</option>@for (apartment of apartments(); track apartment.id) { <option [value]="apartment.id">{{ apartment.etiqueta }}</option> }</select></label>
+              <label>Fecha<input name="fecha" type="date" [min]="dateMin" [ngModel]="reservationDraft.fecha" (ngModelChange)="onDateChange($event)" required></label>
+              <label>Desde<input name="inicia" type="time" [(ngModel)]="reservationDraft.inicia" required></label>
+              <label>Hasta<input name="termina" type="time" [(ngModel)]="reservationDraft.termina" required></label>
+              <label>Asistentes <span class="optional-label">opcional</span><input name="asistentes" type="number" min="1" max="10000" [(ngModel)]="reservationDraft.asistentes" placeholder="Cantidad"></label>
+            </div>
+            <section class="availability-card" aria-live="polite" aria-label="Disponibilidad del espacio">
+              <div class="availability-heading"><span aria-hidden="true">🕒</span><div><h4>Disponibilidad</h4><p>{{ reservationDraft.fecha }}</p></div></div>
+              @if (availabilityLoading()) { <p class="availability-message">Consultando horarios ocupados…</p> }
+              @else if (availabilityError()) { <p class="availability-message unavailable-message">{{ availabilityError() }}</p> }
+              @else if (availability(); as day) {
+                @if (day.ocupaciones.length) {
+                  <div class="availability-list">@for (occupancy of day.ocupaciones; track occupancy.inicia_en + occupancy.estado) {
+                    <div class="availability-item" [attr.data-state]="occupancy.estado"><span>{{ formatTime(occupancy.inicia_en) }} – {{ formatTime(occupancy.termina_en) }}</span><small>{{ occupancy.estado === 'aprobada' ? 'Ocupado · aprobado' : 'Solicitud en revisión' }}</small></div>
+                  }</div>
+                } @else { <p class="availability-message">No hay reservas ni solicitudes para esa fecha.</p> }
+              } @else { <p class="availability-message">Selecciona un espacio y una fecha para consultar los horarios.</p> }
+              <p class="slot-feedback" [class.available]="selectedSlotAvailable" [class.unavailable]="!selectedSlotAvailable">{{ selectedSlotMessage }}</p>
+            </section>
+            <button class="primary-button booking-submit" type="submit" [disabled]="saving() || !apartments().length || !reservationDraft.espacioId || !reservationDraft.apartamentoId || !selectedSlotAvailable">{{ saving() ? 'Enviando solicitud…' : 'Solicitar reserva' }}</button>
+          </form>
+        </section>
+      } @else { <div class="empty-state"><span>🏢</span><h3>No hay espacios disponibles</h3><p>La administración aún no ha habilitado espacios para reservar.</p></div> }
+
+      <div class="list-heading my-requests-heading"><div><h3>Mis solicitudes y eventos comunitarios</h3><span>{{ requests().length }} en total</span></div><button class="refresh-button" type="button" (click)="reload()">↻ Actualizar</button></div>
+      @if (requests().length) {
+        <div class="request-list">
+          @for (item of requests(); track item.id) {
+            <article class="request-card" [attr.data-state]="item.estado"><div class="request-main"><div class="request-icon" aria-hidden="true">📅</div><div class="request-details">
+              <div class="request-heading"><h3>{{ item.espacio }}</h3><span class="status-pill" [attr.data-state]="item.estado">{{ statusLabel(item.estado) }}</span></div>
+              <p class="request-time">{{ formatDate(item.inicia_en) }} · {{ formatTime(item.inicia_en) }} – {{ formatTime(item.termina_en) }}</p>
+              <p class="request-person">@if (item.alcance === 'comunidad') { Reserva de la administración · Comunidad } @else { {{ item.apartamento }} }@if (item.asistentes) { · {{ item.asistentes }} asistentes }</p>
+              @if (item.motivo_reserva) { <p class="decision-reason"><strong>Actividad:</strong> {{ item.motivo_reserva }}</p> }
+              @if (item.motivo_decision) { <p class="decision-reason"><strong>Motivo:</strong> {{ item.motivo_decision }}</p> }
+            </div></div></article>
+          }
+        </div>
+      } @else { <div class="empty-state compact-empty"><span>🗓️</span><h3>Todavía no has solicitado un espacio</h3><p>Tus solicitudes y su estado aparecerán aquí.</p></div> }
+    }
+  </section>
+</main>
