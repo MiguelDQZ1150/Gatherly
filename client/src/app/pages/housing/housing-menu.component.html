@@ -1,18 +1,22 @@
 @switch (mode()) {
   @case ('manual') { <app-housing (back)="mode.set('menu')" /> }
   @case ('bulk') { <app-housing-import (back)="mode.set('menu')" /> }
+  @case ('associations') { <app-housing-associations (back)="mode.set('menu')" /> }
   @default {
     <main class="housing">
       <header><div class="heading">
         <button type="button" class="back" (click)="back.emit()">← Volver al inicio</button>
         <h1>Viviendas</h1>
       </div></header>
-      <div class="workspace">
+      <div class="workspace housing-menu-options">
         <button type="button" class="panel choice" (click)="mode.set('manual')">
           <strong>Importación manual</strong><span>Registrar torres y apartamentos uno a uno</span>
         </button>
         <button type="button" class="panel choice" (click)="mode.set('bulk')">
           <strong>Importación masiva</strong><span>Cargar viviendas desde Excel</span>
+        </button>
+        <button type="button" class="panel choice" (click)="mode.set('associations')">
+          <strong>Asociar residentes</strong><span>Vincular cuentas de residentes con sus apartamentos</span>
         </button>
       </div>
     </main>

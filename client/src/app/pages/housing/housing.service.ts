@@ -6,10 +6,27 @@ export function towerLabel(tower: Tower): string {
   return tower.nombre?.trim() || tower.codigo;
 }
 export interface Apartment { id: number; codigo: string; piso: number | null }
+export interface ResidentAccount { id: string; nombre: string; tipo_identificacion: string | null; numero_identificacion: string | null; telefono: string | null; correo: string; perfil_completo: boolean; }
+export interface ApartmentResident { apartamento_id?: string; residente_id: string; nombre: string; tipo_identificacion: string | null; numero_identificacion: string | null; telefono: string | null; correo?: string; relacion: 'inquilino'|'propietario'; }
 
 @Injectable({ providedIn: 'root' })
 export class HousingService {
   private readonly db = inject(SUPABASE_CLIENT);
+
+  private async adminRequest<T>(path:string,method='GET',body?:unknown):Promise<T>{
+    const {data}=await this.db.auth.getSession();const token=data.session?.access_token;
+    if(!token)throw new Error('Tu sesión terminó. Inicia sesión nuevamente.');
+    const response=await fetch('/admin-api/housing'+path,{method,signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(typeof result.message==='string'?result.message:'No se pudo completar la operación.');
+    return result as T;
+  }
+
+  residents(){return this.adminRequest<ResidentAccount[]>('/residents');}
+  associations(towerId:number){return this.adminRequest<ApartmentResident[]>(`/associations?towerId=${towerId}`);}
+  associateResident(apartmentId:number,residenteId:string,relacion:'inquilino'|'propietario'){
+    return this.adminRequest<ApartmentResident>(`/apartments/${apartmentId}/resident`,'POST',{residenteId,relacion});
+  }
 
   async importRows(filas: { torre: string; apartamento: string }[]) {
     const { data, error } = await this.db.rpc('importar_viviendas', { filas });

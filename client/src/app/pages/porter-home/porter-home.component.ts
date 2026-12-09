@@ -18,6 +18,10 @@ export class PorterHomeComponent {
   @Input({ required: true }) profile!: GatherlyProfile;
   @Output() signedOut = new EventEmitter<void>();
   @Output() communityRequested = new EventEmitter<void>();
+  @Output() visitsRequested = new EventEmitter<void>();
+  @Output() correspondenceRequested = new EventEmitter<void>();
+  @Output() historyRequested = new EventEmitter<void>();
+  @Output() profileRequested = new EventEmitter<void>();
 
   activeAction = '';
 

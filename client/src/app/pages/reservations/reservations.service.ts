@@ -28,6 +28,7 @@ export class ReservationsService {
     if (!token) throw new Error('Tu sesión terminó. Inicia sesión nuevamente.');
     const response = await fetch('/admin-api/reservations' + path, {
       method,
+      signal: AbortSignal.timeout(25000),
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });

@@ -3,8 +3,8 @@
     <header class="porter-header">
       <a class="porter-logo" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Logo oficial de Gatherly" /><span>Tu conjunto, mejor conectado</span></a>
       <div class="porter-header-actions">
-        <button type="button" class="porter-icon-button" aria-label="Notificaciones" (click)="openAction('Notificaciones')"><span class="bell">♧</span></button>
-        <button type="button" class="porter-avatar" [attr.aria-label]="'Cerrar sesión de ' + firstName" (click)="signedOut.emit()">{{ firstName.slice(0, 1).toUpperCase() }}</button>
+        <button type="button" class="porter-icon-button" aria-label="Notificaciones" (click)="openAction('Notificaciones')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+        <button type="button" class="porter-avatar" [attr.aria-label]="'Abrir perfil de ' + firstName" (click)="profileRequested.emit()">{{ firstName.slice(0, 1).toUpperCase() }}</button>
       </div>
     </header>
 
@@ -21,8 +21,13 @@
 
     <section class="porter-actions" aria-label="Accesos de portería">
       @for (action of actions; track action.title; let index = $index) {
-        <button class="porter-action-card" [attr.data-action-index]="index" type="button" (click)="openAction(action.description)">
-          <span class="porter-action-icon" aria-hidden="true"><span>{{ action.icon }}</span><i></i></span>
+        <button class="porter-action-card" [attr.data-action-index]="index" type="button" (click)="index === 0 ? visitsRequested.emit() : index === 1 ? correspondenceRequested.emit() : index === 2 ? historyRequested.emit() : openAction(action.description)">
+          <span class="porter-action-icon" aria-hidden="true"><span>
+            @if (index === 0) { <svg viewBox="0 0 48 48"><rect x="7" y="11" width="34" height="29" rx="5"/><path d="M15 7v9M33 7v9M8 20h32M15 27h5M25 27h8M15 33h5"/></svg> }
+            @else if (index === 1) { <svg viewBox="0 0 48 48"><path d="m24 5 18 9v21l-18 9-18-9V14zM6 14l18 10 18-10M24 24v20M15 9l18 10"/><path d="M28 29h12v11H28zM31 26h6v3"/></svg> }
+            @else if (index === 2) { <svg viewBox="0 0 48 48"><path d="M10 8h25a4 4 0 0 1 4 4v17M10 8a4 4 0 0 0-4 4v25a4 4 0 0 0 4 4h13M13 17h19M13 24h13M13 31h8"/><circle cx="34" cy="34" r="9"/><path d="M34 29v5l4 2"/></svg> }
+            @else { <svg viewBox="0 0 48 48"><circle cx="10" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="38" cy="24" r="3"/></svg> }
+          </span></span>
           <span class="porter-action-copy"><strong>{{ action.title }}</strong><small>{{ action.subtitle }}</small></span>
           <span class="porter-action-arrow" aria-hidden="true">→</span>
         </button>
@@ -31,9 +36,9 @@
 
     <nav class="porter-bottom-nav" aria-label="Navegación de portería">
       <button class="porter-nav-item active" type="button" aria-current="page"><span>⌂</span><small>Inicio</small></button>
-      <button class="porter-nav-item" type="button" (click)="openAction(actions[0].description)"><span class="nav-id">▤</span><small>Visitas</small></button>
-      <button class="porter-nav-item" type="button" (click)="openAction(actions[1].description)"><span>✉</span><small>Correspondencia</small></button>
-      <button class="porter-nav-item" type="button" (click)="openAction(actions[2].description)"><span>▤◷</span><small>Historial</small></button>
+      <button class="porter-nav-item" type="button" (click)="visitsRequested.emit()"><span class="nav-id">▤</span><small>Visitas</small></button>
+      <button class="porter-nav-item" type="button" (click)="correspondenceRequested.emit()"><span>✉</span><small>Correspondencia</small></button>
+      <button class="porter-nav-item" type="button" (click)="historyRequested.emit()"><span>▤◷</span><small>Historial</small></button>
       <button class="porter-nav-item" type="button" (click)="openAction(actions[3].description)"><span>◎</span><small>Comunidad</small></button>
     </nav>
 

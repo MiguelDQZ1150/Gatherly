@@ -1,0 +1,116 @@
+<main class="maintenance-page">
+  <header class="maintenance-header"><div class="maintenance-header-inner">
+    <button class="maintenance-back" type="button" (click)="back.emit()">← Volver al inicio</button>
+    <div class="maintenance-title-row"><div><p class="maintenance-eyebrow">{{ isAdmin() ? 'CENTRO DE OPERACIONES' : 'MI JORNADA' }}</p><h1>Mantenimiento</h1><p>{{ isAdmin() ? 'Asigna, sigue y verifica los trabajos del conjunto.' : 'Consulta tus trabajos asignados y registra cada avance.' }}</p></div>
+      @if (isAdmin()) { <button type="button" class="maintenance-primary" (click)="openCreate()">＋ Crear trabajo</button> }
+      @else { <button type="button" class="maintenance-primary" (click)="openReport()">＋ Reportar novedad</button> }
+    </div>
+  </div></header>
+
+  <section class="maintenance-content">
+    @if (notice()) { <p class="maintenance-notice" role="status">{{ notice() }}</p> }
+    @if (error() && !createOpen() && !reportOpen() && !logTaskId() && !actionTaskId()) { <div class="maintenance-error" role="alert"><span>{{ error() }}</span><button type="button" (click)="load()">Reintentar</button></div> }
+    @if (loading()) { <div class="maintenance-loading" role="status">Cargando tablero…</div> }
+    @else {
+      <div class="maintenance-summary">
+        <article><span class="summary-icon blue">☷</span><div><small>Por iniciar</small><strong>{{ todoTasks().length }}</strong></div></article>
+        <article><span class="summary-icon cyan">◷</span><div><small>En ejecución</small><strong>{{ inProgressTasks().length }}</strong></div></article>
+        <article><span class="summary-icon amber">⌕</span><div><small>Por verificar</small><strong>{{ reviewTasks().length }}</strong></div></article>
+        <article><span class="summary-icon green">✓</span><div><small>Cerrados</small><strong>{{ closedTasks().length }}</strong></div></article>
+      </div>
+      @if (!isAdmin()) { <section class="technician-welcome"><div><p>PERSONAL OPERATIVO</p><h2>Hola, {{ myName() }}</h2><span>{{ openTasks().length }} trabajos activos asignados a tu cuenta.</span></div><span class="technician-icon">🧰</span></section> }
+      <section class="maintenance-register" aria-labelledby="maintenance-register-title">
+        <div class="register-heading"><div><p class="register-kicker">{{ isAdmin() ? 'SEGUIMIENTO OPERATIVO' : 'TUS ÓRDENES' }}</p><h2 id="maintenance-register-title">{{ isAdmin() ? 'Trabajos y actividades' : 'Mis trabajos' }}</h2></div><span class="register-total">{{ filteredTasks().length }} registros</span></div>
+        <div class="maintenance-filters">
+          <label>Buscar trabajo<input type="search" [ngModel]="search()" (ngModelChange)="setSearch($event)" placeholder="Descripción, ubicación, residente o técnico"></label>
+          <label>Estado<select [ngModel]="stateFilter()" (ngModelChange)="setStateFilter($event)"><option value="todos">Todos los estados</option><option value="por_iniciar">Por iniciar</option><option value="en_proceso">En ejecución</option><option value="revision">Por verificar</option><option value="cerrada">Cerrados</option></select></label>
+        </div>
+        <div class="maintenance-table-wrap"><table class="maintenance-table">
+          <thead><tr><th>Trabajo / ubicación</th><th>{{ isAdmin() ? 'Asignado a' : 'Reportado por' }}</th><th>Programación</th><th>Estado</th><th>Bitácora</th><th>Acciones</th></tr></thead>
+          <tbody>
+            @for (task of pagedTasks(); track task.novedad_id) {
+              <tr>
+                <td class="task-primary-cell"><span class="task-category">{{ task.categoria }}</span><strong>{{ task.descripcion }}</strong><small>⌂ {{ apartmentLabel(task) }}</small>@if(task.fotos_reporte.length){<div class="maintenance-photo-strip">@for(photo of task.fotos_reporte;track photo.path){@if(photo.url){<a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" alt="Fotografía del reporte"></a>}}</div>}</td>
+                <td>{{ isAdmin() ? (task.tecnico || 'Sin asignar') : task.reportada_por }}</td>
+                <td>{{ task.programada_en ? formatDate(task.programada_en) : 'Sin programar' }}</td>
+                <td><span class="task-status" [attr.data-state]="task.estado">{{ labelForState(task.estado) }}</span></td>
+                <td>@if (task.bitacora.length) { <details class="table-log-details"><summary>{{ task.bitacora.length }} registros</summary><ol>@for(log of task.bitacora;track log.id){<li><strong>{{logTypeLabel(log.tipo)}}</strong><time>{{formatDate(log.registrada_en)}}</time><p>{{log.descripcion}}</p>@if(log.materiales){<small>Materiales: {{log.materiales}}</small>}@if(log.fotos.length){<div class="maintenance-photo-strip">@for(photo of log.fotos;track photo.path){@if(photo.url){<a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" alt="Evidencia fotográfica del avance"></a>}}</div>}</li>}</ol></details> } @else { <span class="no-logs">Sin registros</span> }</td>
+                <td class="task-actions-cell">
+                  @if (isAdmin() && task.estado==='reportada' && !task.asignacion_id) { <div class="row-actions"><button type="button" class="maintenance-primary" (click)="openAction(task,'assign')">Asignar</button></div> }
+                  @else if (isAdmin() && task.estado==='pendiente_verificacion' && task.asignacion_id) { <div class="row-actions"><button type="button" class="maintenance-secondary" (click)="openAction(task,'return')">Devolver</button><button type="button" class="maintenance-primary" (click)="openAction(task,'approve')">Verificar</button></div> }
+                  @else if (!isAdmin() && task.estado!=='cerrada' && task.estado!=='pendiente_verificacion' && task.asignacion_id) { <div class="row-actions"><button type="button" class="maintenance-secondary" (click)="openLog(task)">＋ Avance</button><button type="button" class="maintenance-primary" (click)="openAction(task,'submit')" [disabled]="!task.bitacora.length">Enviar</button></div> }
+                  @else if (task.estado==='pendiente_verificacion') { <span class="waiting-review">En revisión</span> }
+                  @else if (task.estado==='cerrada') { <span class="closed-label">Verificado</span> }
+                </td>
+              </tr>
+            } @empty { <tr><td class="maintenance-no-records" colspan="6">{{ isAdmin() ? 'No hay trabajos para esos filtros.' : 'No tienes trabajos asignados.' }}</td></tr> }
+          </tbody>
+        </table></div>
+        <footer class="maintenance-pagination"><span>Mostrando {{ pageStart() }}–{{ pageEnd() }} de {{ filteredTasks().length }}</span><div><button type="button" (click)="goToPage(currentPage()-1)" [disabled]="currentPage()===1">Anterior</button><span>Página <strong>{{ currentPage() }}</strong> de {{ totalPages() }}</span><button type="button" (click)="goToPage(currentPage()+1)" [disabled]="currentPage()===totalPages()">Siguiente</button></div></footer>
+      </section>
+    }
+  </section>
+
+  @if (createOpen()) {
+    <div class="maintenance-modal-backdrop" (pointerdown)="backdropPointerDown($event)" (pointerup)="backdropPointerUp($event)" (pointercancel)="cancelBackdropPointer()"><section class="maintenance-modal" role="dialog" aria-modal="true" aria-labelledby="create-task-title" (click)="$event.stopPropagation()">
+      <header class="maintenance-modal-heading"><div><p>NUEVA ASIGNACIÓN</p><h2 id="create-task-title">Crear trabajo de mantenimiento</h2><span>El trabajo se asignará directamente al técnico seleccionado.</span></div><button type="button" aria-label="Cerrar" (click)="closeCreate()" [disabled]="saving()">×</button></header>
+      <form class="maintenance-form" (ngSubmit)="createTask()">
+        <label>Categoría<select name="category" [(ngModel)]="draft.categoriaId" required>@for (item of lookups().categorias; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label>
+        <label>Descripción del trabajo<textarea name="description" [(ngModel)]="draft.descripcion" required minlength="5" maxlength="3000" rows="3" placeholder="Describe qué debe revisarse o repararse"></textarea></label>
+        <label>Ubicación<input name="location" [(ngModel)]="draft.ubicacion" required minlength="2" maxlength="180" placeholder="Ej. Zona de asados, pasillo torre 2"></label>
+        <label>Tipo de espacio<select name="spaceType" [(ngModel)]="draft.tipoUbicacion" required><option value="area_comun">Área común</option><option value="apartamento">Apartamento</option></select></label>
+        @if(draft.tipoUbicacion==='apartamento'){<div class="maintenance-form-grid"><label>Torre<select name="tower" [(ngModel)]="draft.torreId" (ngModelChange)="setDraftTower($event)" required><option value="">Selecciona una torre</option>@for(tower of towers();track tower.id){<option [value]="tower.id">{{tower.nombre}}</option>}</select></label><label>Apartamento<select name="apartment" [(ngModel)]="draft.apartamentoId" required [disabled]="!draft.torreId"><option value="">Selecciona un apartamento</option>@for(item of apartmentsForTower(draft.torreId);track item.id){<option [value]="item.id">{{item.codigo}}</option>}</select></label></div>}
+        <label>Registro fotográfico <span class="optional-label">Opcional · máximo 3 fotos WebP, 1 MB cada una</span><input type="file" accept="image/*" multiple (change)="onPhotosSelected($event,'create')"></label>
+        @if(createPhotos().length){<div class="maintenance-photo-preview">@for(photo of createPhotos();track $index){<div><img [src]="photoPreview(photo)" alt="Vista previa de evidencia"><button type="button" (click)="removePhoto('create',$index)" aria-label="Quitar foto">×</button></div>}</div>}
+        <div class="maintenance-form-grid"><label>Asignar a<select name="technician" [(ngModel)]="draft.tecnicoId" required>@for (person of lookups().tecnicos; track person.id) { <option [value]="person.id">{{ person.nombre }} · {{ person.correo }}</option> }</select></label><label>Programar para <span class="optional-label">Opcional</span><input name="scheduled" type="datetime-local" [(ngModel)]="draft.programadaEn"></label></div>
+        @if (!lookups().tecnicos.length) { <p class="maintenance-warning">No hay cuentas activas con rol Mantenimiento. Crea una desde Administración → Usuarios.</p> }
+        @if (error()) { <p class="maintenance-error" role="alert">{{ error() }}</p> }
+        <footer><button type="button" class="maintenance-secondary" (click)="closeCreate()" [disabled]="saving()">Cancelar</button><button class="maintenance-primary" type="submit" [disabled]="saving() || !lookups().tecnicos.length">{{ saving() ? 'Asignando…' : 'Crear y asignar' }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (reportOpen()) {
+    <div class="maintenance-modal-backdrop" (pointerdown)="backdropPointerDown($event)" (pointerup)="backdropPointerUp($event)" (pointercancel)="cancelBackdropPointer()"><section class="maintenance-modal" role="dialog" aria-modal="true" aria-labelledby="report-title" (click)="$event.stopPropagation()">
+      <header class="maintenance-modal-heading"><div><p>REPORTE OPERATIVO</p><h2 id="report-title">Reportar una novedad</h2><span>Administración recibirá el reporte para revisarlo y asignarlo.</span></div><button type="button" aria-label="Cerrar" (click)="closeReport()" [disabled]="saving()">×</button></header>
+      <form class="maintenance-form" (ngSubmit)="submitReport()">
+        <label>Categoría<select name="reportCategory" [(ngModel)]="reportDraft.categoriaId" required>@for (item of lookups().categorias; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label>
+        <label>¿Qué encontraste?<textarea name="reportDescription" [(ngModel)]="reportDraft.descripcion" required minlength="5" maxlength="3000" rows="4" placeholder="Describe la novedad observada"></textarea></label>
+        <label>Ubicación<input name="reportLocation" [(ngModel)]="reportDraft.ubicacion" required minlength="2" maxlength="180" placeholder="Ej. pasillo, ascensor, zona de asados"></label>
+        <label>Tipo de espacio<select name="reportSpaceType" [(ngModel)]="reportDraft.tipoUbicacion" required><option value="area_comun">Área común</option><option value="apartamento">Apartamento</option></select></label>
+        @if(reportDraft.tipoUbicacion==='apartamento'){<div class="maintenance-form-grid"><label>Torre<select name="reportTower" [(ngModel)]="reportDraft.torreId" (ngModelChange)="setReportTower($event)" required><option value="">Selecciona una torre</option>@for(tower of towers();track tower.id){<option [value]="tower.id">{{tower.nombre}}</option>}</select></label><label>Apartamento<select name="reportApartment" [(ngModel)]="reportDraft.apartamentoId" required [disabled]="!reportDraft.torreId"><option value="">Selecciona un apartamento</option>@for(item of apartmentsForTower(reportDraft.torreId);track item.id){<option [value]="item.id">{{item.codigo}}</option>}</select></label></div>}
+        <label>Fotografías de la novedad <span class="optional-label">Obligatorio · hasta 3 fotos WebP</span><input type="file" accept="image/*" multiple (change)="onPhotosSelected($event,'report')"></label>
+        @if(reportPhotos().length){<div class="maintenance-photo-preview">@for(photo of reportPhotos();track $index){<div><img [src]="photoPreview(photo)" alt="Vista previa del reporte"><button type="button" (click)="removePhoto('report',$index)" aria-label="Quitar foto">×</button></div>}</div>}
+        @if (error()) { <p class="maintenance-error" role="alert">{{ error() }}</p> }
+        <footer><button type="button" class="maintenance-secondary" (click)="closeReport()" [disabled]="saving()">Cancelar</button><button class="maintenance-primary" type="submit" [disabled]="saving() || !reportPhotos().length">{{ saving() ? 'Enviando…' : 'Enviar reporte' }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (currentLogTask(); as task) {
+    <div class="maintenance-modal-backdrop" (pointerdown)="backdropPointerDown($event)" (pointerup)="backdropPointerUp($event)" (pointercancel)="cancelBackdropPointer()"><section class="maintenance-modal" role="dialog" aria-modal="true" aria-labelledby="log-title" (click)="$event.stopPropagation()">
+      <header class="maintenance-modal-heading"><div><p>BITÁCORA · {{ taskTitle(task) }}</p><h2 id="log-title">Registrar avance</h2><span>Los avances quedan visibles para administración.</span></div><button type="button" aria-label="Cerrar" (click)="closeLog()" [disabled]="saving()">×</button></header>
+      <form class="maintenance-form" (ngSubmit)="saveLog()">
+        <label>Tipo de registro<select name="logType" [(ngModel)]="logDraft.tipo"><option value="diagnostico">Diagnóstico</option><option value="actividad">Actividad realizada</option><option value="impedimento">Impedimento</option><option value="resultado">Resultado</option></select></label>
+        <label>Detalle<textarea name="logDescription" [(ngModel)]="logDraft.descripcion" required minlength="3" maxlength="2000" rows="4" placeholder="Describe lo que revisaste o realizaste"></textarea></label>
+        <label>Materiales utilizados <span class="optional-label">Opcional</span><textarea name="materials" [(ngModel)]="logDraft.materiales" maxlength="1000" rows="2"></textarea></label>
+        <label>Registro fotográfico <span class="optional-label">Opcional · máximo 3 fotos WebP</span><input type="file" accept="image/*" multiple (change)="onPhotosSelected($event,'log')"></label>
+        @if(logPhotos().length){<div class="maintenance-photo-preview">@for(photo of logPhotos();track $index){<div><img [src]="photoPreview(photo)" alt="Vista previa del avance"><button type="button" (click)="removePhoto('log',$index)" aria-label="Quitar foto">×</button></div>}</div>}
+        @if (error()) { <p class="maintenance-error" role="alert">{{ error() }}</p> }
+        <footer><button type="button" class="maintenance-secondary" (click)="closeLog()" [disabled]="saving()">Cancelar</button><button class="maintenance-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar en bitácora' }}</button></footer>
+      </form>
+    </section></div>
+  }
+
+  @if (currentActionTask(); as task) {
+    <div class="maintenance-modal-backdrop" (pointerdown)="backdropPointerDown($event)" (pointerup)="backdropPointerUp($event)" (pointercancel)="cancelBackdropPointer()"><section class="maintenance-modal" role="dialog" aria-modal="true" aria-labelledby="action-title" (click)="$event.stopPropagation()">
+      <header class="maintenance-modal-heading"><div><p>{{ actionMode()==='submit' ? 'ENTREGA DE TRABAJO' : actionMode()==='assign' ? 'ASIGNACIÓN OPERATIVA' : 'CONTROL DE CALIDAD' }}</p><h2 id="action-title">{{ actionMode()==='submit' ? 'Enviar a verificación' : actionMode()==='assign' ? 'Asignar reporte' : actionMode()==='approve' ? 'Verificar y cerrar' : 'Devolver para ajustes' }}</h2><span>{{ taskTitle(task) }}</span></div><button type="button" aria-label="Cerrar" (click)="closeAction()" [disabled]="saving()">×</button></header>
+      <form class="maintenance-form" (ngSubmit)="confirmAction()">
+        @if(actionMode()==='assign'){<label>Asignar a<select name="assignTechnician" [(ngModel)]="assignmentDraft.tecnicoId" required>@for(person of lookups().tecnicos;track person.id){<option [value]="person.id">{{person.nombre}} · {{person.correo}}</option>}</select></label><label>Programar para <span class="optional-label">Opcional</span><input name="assignScheduled" type="datetime-local" [(ngModel)]="assignmentDraft.programadaEn"></label>@if(!lookups().tecnicos.length){<p class="maintenance-warning">No hay cuentas activas con rol Mantenimiento para recibir el reporte.</p>}}
+        @else {<label>{{ actionMode()==='submit' ? 'Resumen del trabajo realizado' : actionMode()==='approve' ? 'Observación de verificación' : 'Qué debe corregirse' }}<textarea name="actionNotes" [(ngModel)]="actionNotes" required minlength="5" maxlength="1600" rows="4" placeholder="Escribe un resumen claro para dejar constancia"></textarea></label>}
+        @if (error()) { <p class="maintenance-error" role="alert">{{ error() }}</p> }
+        <footer><button type="button" class="maintenance-secondary" (click)="closeAction()" [disabled]="saving()">Cancelar</button><button class="maintenance-primary" type="submit" [disabled]="saving() || (actionMode()==='assign' && !assignmentDraft.tecnicoId)">{{ saving() ? 'Guardando…' : actionMode()==='submit' ? 'Enviar a administración' : actionMode()==='assign' ? 'Asignar trabajo' : actionMode()==='approve' ? 'Confirmar cierre' : 'Devolver al técnico' }}</button></footer>
+      </form>
+    </section></div>
+  }
+</main>

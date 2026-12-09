@@ -6,11 +6,14 @@ export interface ManagedUser {
   id: string;
   nombre: string;
   correo: string;
+  tipo_identificacion: string | null;
+  numero_identificacion: string | null;
+  telefono: string | null;
   rol: UserRole;
   activo: boolean;
   version: string;
 }
-export type UserInput = Pick<ManagedUser, 'nombre' | 'rol' | 'activo'>;
+export type UserInput = Pick<ManagedUser, 'nombre' | 'tipo_identificacion' | 'numero_identificacion' | 'telefono' | 'rol' | 'activo'>;
 export interface ImportedUserInput extends UserInput { fila: number; correo: string; password: string; }
 export interface ImportUsersResult { created: number; rejected: { fila: number; correo: string; motivo: string }[]; }
 
@@ -24,6 +27,7 @@ export class UsersService {
     if (!token) throw new Error('Sesión expirada. Inicia sesión nuevamente.');
     const response = await fetch('/admin-api/users' + path, {
       method,
+      signal: AbortSignal.timeout(25000),
       headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
@@ -37,7 +41,10 @@ export class UsersService {
     return this.request<ManagedUser>('', 'POST', user);
   }
   update(user: ManagedUser, changes: UserInput) {
-    return this.request<ManagedUser>('/' + user.id, 'PATCH', { ...changes, version: user.version });
+    const { nombre, tipo_identificacion, numero_identificacion, telefono, rol, activo } = changes;
+    return this.request<ManagedUser>('/' + user.id, 'PATCH', {
+      nombre, tipo_identificacion, numero_identificacion, telefono, rol, activo, version: user.version,
+    });
   }
   importUsers(rows: ImportedUserInput[]) {
     return this.request<ImportUsersResult>('/import', 'POST', rows);

@@ -39,13 +39,12 @@ export class HousingComponent implements OnInit {
   async loadTowers() {
     this.loading.set(true);
     this.towersFailed.set(false);
-    try {
-      const towers = await this.housing.towers();
-      this.towers.set(towers);
-      if (towers.length) await this.selectTower(towers[0].id);
-    } catch {
-      this.towersFailed.set(true);
-    } finally {
+    const [towerResult] = await Promise.allSettled([this.housing.towers()]);
+    if(towerResult.status==='fulfilled'){
+      this.towers.set(towerResult.value);
+      if(towerResult.value.length) await this.selectTower(towerResult.value[0].id);
+    }else this.towersFailed.set(true);
+    {
       this.loading.set(false);
     }
   }
@@ -60,13 +59,10 @@ export class HousingComponent implements OnInit {
     this.message.set('');
     this.loadingApartments.set(true);
     this.apartmentsFailed.set(false);
-    try {
-      const rows = await this.housing.apartments(id);
-      if (id === this.selectedId()) this.apartments.set(rows);
-    } catch {
-      if (id === this.selectedId()) this.apartmentsFailed.set(true);
-    } finally {
-      if (id === this.selectedId()) this.loadingApartments.set(false);
+    const [apartmentResult]=await Promise.allSettled([this.housing.apartments(id)]);
+    if(id===this.selectedId()){
+      if(apartmentResult.status==='fulfilled')this.apartments.set(apartmentResult.value);else this.apartmentsFailed.set(true);
+      this.loadingApartments.set(false);
     }
   }
 

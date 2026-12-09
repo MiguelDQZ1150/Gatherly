@@ -1,16 +1,21 @@
 <main class="users-page">
   <header><div class="users-heading">
     <button class="back" type="button" (click)="back.emit()">← Volver al inicio</button>
-    <div class="title-row"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios</h1></div><div class="header-actions"><button class="header-secondary" type="button" (click)="downloadTemplate()">Descargar plantilla</button><label class="primary file-button" [class.disabled]="parsingFile()"><input type="file" accept=".xlsx" (change)="readImportFile($event)" [disabled]="parsingFile()">{{ parsingFile() ? 'Leyendo Excel…' : 'Importar Excel' }}</label><button class="primary" type="button" (click)="startCreate()">Nuevo usuario</button></div></div>
+    <div class="title-row"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Usuarios</h1></div><div class="header-actions"><button class="header-secondary" type="button" (click)="downloadTemplate()">Descargar plantilla</button><label class="primary file-button" [class.disabled]="parsingFile()"><input type="file" accept=".xlsx" (change)="readImportFile($event)" [disabled]="parsingFile()">{{ parsingFile() ? 'Leyendo Excel…' : 'Importar Excel' }}</label><button class="primary" type="button" (click)="startCreate()">{{ section()==='residents'?'Nuevo residente':'Nuevo usuario operativo' }}</button></div></div>
   </div></header>
 
   <section class="directory" aria-labelledby="directory-title">
-    <div class="directory-heading"><div><h2 id="directory-title">Directorio de usuarios</h2><p>{{ visible().length }} resultados</p></div></div>
+    <div class="directory-heading"><div><h2 id="directory-title">{{ sectionTitle }}</h2><p>{{ sectionDescription }} · {{ visible().length }} resultados</p></div></div>
+    <div class="user-sections" role="tablist" aria-label="Tipo de usuario">
+      <button type="button" role="tab" id="residents-tab" aria-controls="users-panel" [attr.aria-selected]="section()==='residents'" [class.active]="section()==='residents'" (click)="changeSection('residents')"><span>Residentes</span><small>{{ residentCount() }}</small></button>
+      <button type="button" role="tab" id="staff-tab" aria-controls="users-panel" [attr.aria-selected]="section()==='staff'" [class.active]="section()==='staff'" (click)="changeSection('staff')"><span>Personal operativo</span><small>{{ operationalCount() }}</small></button>
+    </div>
+    <div id="users-panel" role="tabpanel" [attr.aria-labelledby]="section()==='residents'?'residents-tab':'staff-tab'">
     <div class="filters">
       <label>Buscar<input type="search" placeholder="Nombre, correo o rol" [ngModel]="query()" (ngModelChange)="query.set($event)"></label>
       <label>Rol<select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
-        <option value="todos">Todos los roles</option>
-        @for (role of roles; track role.value) { <option [value]="role.value">{{ role.label }}</option> }
+        <option value="todos">{{ section()==='residents'?'Todos los residentes':'Todos los cargos' }}</option>
+        @for (role of sectionRoleOptions; track role.value) { <option [value]="role.value">{{ role.label }}</option> }
       </select></label>
       <label>Estado<select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
         <option value="todos">Todos</option><option value="true">Activo</option><option value="false">Inactivo</option>
@@ -34,31 +39,35 @@
     @if (loading()) { <p role="status">Cargando usuarios…</p> }
     @else {
       <div class="table-scroll"><table>
-        <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Nombre completo</th><th>Identificación</th><th>Contacto</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody>
           @for (user of visible(); track user.id) {
             <tr>
-              <th scope="row">{{ user.nombre }}</th><td>{{ user.correo }}</td>
+              <th scope="row">{{ user.nombre }}</th><td>{{ user.numero_identificacion ? identificationLabel(user.tipo_identificacion) + ' · ' + user.numero_identificacion : 'Sin registrar' }}</td><td>{{ user.telefono || 'Sin registrar' }}</td><td>{{ user.correo }}</td>
               <td>{{ roleLabel(user.rol) }}</td><td><span class="status" [class.inactive]="!user.activo">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
               <td><div class="actions"><button type="button" (click)="startEdit(user)">Editar</button>
                 <button type="button" (click)="toggle(user)" [disabled]="saving()">{{ user.activo ? 'Desactivar' : 'Activar' }}</button></div></td>
             </tr>
-          } @empty { <tr><td colspan="5">No hay usuarios para esos filtros.</td></tr> }
+          } @empty { <tr><td colspan="7">No hay usuarios para esos filtros.</td></tr> }
         </tbody>
       </table></div>
     }
+    </div>
   </section>
 
   @if (mode() !== 'closed') {
-    <div class="overlay" (click)="closeForm()">
+    <div class="overlay" (pointerdown)="overlayPointerDown($event)" (pointerup)="overlayPointerUp($event)" (pointercancel)="overlayPointerCancel()">
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="form-title" (click)="$event.stopPropagation()">
-        <div class="dialog-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h2 id="form-title">{{ mode() === 'create' ? 'Nuevo usuario' : 'Editar usuario' }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="closeForm()">×</button></div>
+        <div class="dialog-heading"><div><p class="eyebrow">{{ section()==='residents'?'RESIDENTES':'PERSONAL OPERATIVO' }}</p><h2 id="form-title">{{ mode() === 'edit' ? 'Editar usuario' : section()==='residents'?'Nuevo residente':'Nuevo usuario operativo' }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="closeForm()">×</button></div>
         <form (ngSubmit)="save()">
           <fieldset [disabled]="saving()">
-            <label>Nombre<input name="nombre" [(ngModel)]="draft.nombre" maxlength="150" required></label>
+            <label>Nombre completo<input name="nombre" [(ngModel)]="draft.nombre" maxlength="150" autocomplete="name" required></label>
+            <label>Tipo de identificación<select name="tipoIdentificacion" [(ngModel)]="draft.tipo_identificacion" required>@for (type of identificationTypes; track type.value) { <option [value]="type.value">{{ type.label }}</option> }</select></label>
+            <label>Número de identificación<input name="numeroIdentificacion" [(ngModel)]="draft.numero_identificacion" maxlength="50" autocomplete="off" required></label>
+            <label>Número de contacto<input name="telefono" type="tel" [(ngModel)]="draft.telefono" maxlength="25" autocomplete="tel" pattern="[0-9+() .-]{7,25}" placeholder="Ej. +57 300 123 4567" required></label>
             <label>Correo electrónico<input name="correo" type="email" [(ngModel)]="draft.correo" [readonly]="mode() === 'edit'" required></label>
             @if (mode() === 'create') { <label>Contraseña inicial<input name="password" type="password" [(ngModel)]="draft.password" minlength="8" autocomplete="new-password" required></label> }
-            <label>Rol<select name="rol" [(ngModel)]="draft.rol">@for (role of roles; track role.value) { <option [value]="role.value">{{ role.label }}</option> }</select></label>
+            <label>Rol<select name="rol" [(ngModel)]="draft.rol">@for (role of formRoleOptions; track role.value) { <option [value]="role.value">{{ role.label }}</option> }</select></label>
             <label class="check"><input type="checkbox" name="activo" [(ngModel)]="draft.activo"> Cuenta activa</label>
             @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
             <div class="dialog-actions"><button type="button" class="secondary" (click)="closeForm()">Cancelar</button><button class="primary" type="submit">{{ saving() ? 'Guardando…' : 'Guardar' }}</button></div>

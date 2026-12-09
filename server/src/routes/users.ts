@@ -7,14 +7,30 @@ import { env } from '../config/env.js';
 import { supabase } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'residente', 'mantenimiento', 'portero']);
-const fields = z.object({ nombre: z.string().trim().min(1).max(150), rol: roles, activo: z.boolean() });
+const identificationTypes = z.enum(['cc', 'ce', 'pasaporte', 'otro']);
+const accountFields = { nombre: z.string().trim().min(1).max(150), rol: roles, activo: z.boolean() };
+const fields = z.object({ ...accountFields,
+  tipo_identificacion: identificationTypes,
+  numero_identificacion: z.string().trim().min(1).max(50),
+  telefono: z.string().trim().regex(/^[0-9+() .-]{7,25}$/),
+});
 const creation = fields.extend({
   correo: z.email().trim().toLowerCase().max(254),
   password: z.string().min(8).max(72),
 }).strict();
-const importBatch = z.array(creation.extend({ fila: z.number().int().positive() })).min(1).max(100);
-const edition = fields.extend({ version: z.string().regex(/^\d+$/) }).strict();
-const columns = 'id::text, nombre, correo, rol, activo, xmin::text as version';
+const importBatch = z.array(z.object({ ...accountFields,
+  tipo_identificacion: identificationTypes.nullable().optional(),
+  numero_identificacion: z.string().trim().min(1).max(50).nullable().optional(),
+  telefono: z.string().trim().regex(/^[0-9+() .-]{7,25}$/).nullable().optional(),
+  correo: z.email().trim().toLowerCase().max(254), password: z.string().min(8).max(72), fila: z.number().int().positive(),
+}).strict()).min(1).max(100);
+const edition = z.object({ ...accountFields,
+  tipo_identificacion: identificationTypes.nullable(),
+  numero_identificacion: z.string().trim().min(1).max(50).nullable(),
+  telefono: z.string().trim().regex(/^[0-9+() .-]{7,25}$/).nullable(),
+  version: z.string().regex(/^\d+$/),
+}).strict();
+const columns = 'id::text, nombre, correo, tipo_identificacion, numero_identificacion, telefono, rol, activo, xmin::text as version';
 const authAdmin = env.SUPABASE_SECRET_KEY ? createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 }).auth.admin : null;
@@ -62,7 +78,7 @@ async function audit(db: PoolClient, actor: string, id: string, action: string, 
   await db.query("insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle) values ($1,'usuarios',$2,$3,$4)", [actor, id, action, detail]);
 }
 
-type Fields = z.infer<typeof fields>;
+type Fields = Pick<z.infer<typeof fields>, 'nombre' | 'rol' | 'activo'>;
 
 // Apply the business profile, sign-in status and Auth metadata in one PostgreSQL transaction.
 async function syncIdentity(db: PoolClient, uuid: string, fields: Fields, revoke: boolean) {
@@ -91,8 +107,9 @@ users.post('/', async (req, res) => {
       throw new Problem(400, 'No se pudo crear la cuenta. Revisa el correo y la contraseña.');
     }
     try {
-      const { rows } = await db.query(`insert into public.usuarios (auth_user_id,nombre,correo,rol,activo)
-        values ($1,$2,$3,$4,$5) returning ${columns}`, [data.user.id,input.nombre,input.correo,input.rol,input.activo]);
+      const { rows } = await db.query(`insert into public.usuarios (auth_user_id,nombre,correo,tipo_identificacion,numero_identificacion,telefono,rol,activo)
+        values ($1,$2,$3,$4,$5,$6,$7,$8) returning ${columns}`,
+        [data.user.id,input.nombre,input.correo,input.tipo_identificacion,input.numero_identificacion,input.telefono,input.rol,input.activo]);
       await syncIdentity(db, data.user.id, input, false);
       await audit(db, actor, rows[0].id, 'crear', { rol: input.rol, activo: input.activo });
       return rows[0];
@@ -144,9 +161,10 @@ users.post('/import', async (req, res) => {
       const savepoint = `import_user_${index}`;
       await db.query(`SAVEPOINT ${savepoint}`);
       try {
-        const { rows } = await db.query(`insert into public.usuarios (auth_user_id,nombre,correo,rol,activo)
-          values ($1,$2,$3,$4,$5) returning ${columns}`,
-          [data.user.id, input.nombre, input.correo, input.rol, input.activo]);
+        const { rows } = await db.query(`insert into public.usuarios (auth_user_id,nombre,correo,tipo_identificacion,numero_identificacion,telefono,rol,activo)
+          values ($1,$2,$3,$4,$5,$6,$7,$8) returning ${columns}`,
+          [data.user.id, input.nombre, input.correo, input.tipo_identificacion ?? null, input.numero_identificacion ?? null,
+            input.telefono ?? null, input.rol, input.activo]);
         await syncIdentity(db, data.user.id, input, false);
         await audit(db, actor, rows[0].id, 'importar', { fila: input.fila, rol: input.rol, activo: input.activo });
         await db.query(`RELEASE SAVEPOINT ${savepoint}`);
@@ -181,8 +199,8 @@ users.patch('/:id', async (req, res) => {
         union all select 1 from public.titularidades where propietario_id=$1 and vigencia @> current_date limit 1`, [id]);
       if (links.rowCount) throw new Problem(409, 'El usuario tiene vínculos residenciales vigentes.');
     }
-    const { rows } = await db.query(`update public.usuarios set nombre=$2,rol=$3,activo=$4 where id=$1 returning ${columns}`,
-      [id, input.nombre, input.rol, input.activo]);
+    const { rows } = await db.query(`update public.usuarios set nombre=$2,tipo_identificacion=$3,numero_identificacion=$4,telefono=$5,rol=$6,activo=$7 where id=$1 returning ${columns}`,
+      [id, input.nombre, input.tipo_identificacion, input.numero_identificacion, input.telefono, input.rol, input.activo]);
     await syncIdentity(db, current.auth_user_id, input, !input.activo || current.rol !== input.rol);
     if (!input.activo) await db.query('update public.sesiones set revocada_en=now() where usuario_id=$1 and revocada_en is null', [id]);
     await audit(db, actor, id, 'modificar', {
@@ -196,7 +214,19 @@ users.patch('/:id', async (req, res) => {
 
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof Problem) res.status(err.status).json({ message: err.message });
-  else if (err instanceof z.ZodError) res.status(400).json({ message: 'Revisa los campos del formulario.' });
+  else if (err instanceof z.ZodError) {
+    const labels: Record<string, string> = {
+      nombre: 'nombre completo', tipo_identificacion: 'tipo de identificación',
+      numero_identificacion: 'número de identificación', telefono: 'número de contacto',
+      correo: 'correo electrónico', password: 'contraseña inicial', rol: 'rol', activo: 'estado de la cuenta', version: 'versión del usuario',
+    };
+    const invalidFields = [...new Set(err.issues.map(issue => labels[String(issue.path[0] ?? '')]).filter(Boolean))];
+    const message = invalidFields.length
+      ? `Revisa estos campos: ${invalidFields.join(', ')}.`
+      : 'Revisa los campos del formulario.';
+    res.status(400).json({ message });
+  }
+  else if (err?.code === '23505' && err?.constraint === 'usuarios_identificacion_unica') res.status(409).json({ message: 'Ya existe una cuenta con ese tipo y número de identificación.' });
   else if (err?.code === '23505') res.status(409).json({ message: 'El correo ya está registrado.' });
   else res.status(503).json({ message: 'No se pudo completar la operación. Inténtalo de nuevo.' });
 };

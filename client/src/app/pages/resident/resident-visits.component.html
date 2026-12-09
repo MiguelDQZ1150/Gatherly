@@ -1,0 +1,12 @@
+<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Residente</span></div></header>
+  <section class="resident-hero"><div><p>ACCESO A TU HOGAR</p><h1>Visitas por autorizar</h1><span>Revisa quién solicita ingresar y responde a portería.</span></div><div class="hero-symbol">✓</div></section>
+  <section class="resident-content"><div class="resident-section-heading"><div><h2>Solicitudes pendientes</h2><p>{{requests().length}} por responder</p></div><button class="refresh" type="button" (click)="load()" [disabled]="loading()">Actualizar</button></div>
+    @if(error()){<p class="message error" role="alert">{{error()}}</p>}@if(notice()){<p class="message success" role="status">{{notice()}}</p>}
+    @if(loading()){<div class="empty-state">Cargando solicitudes…</div>}
+    @else if(!requests().length){<div class="empty-state"><span>✓</span><strong>Todo al día</strong><p>No tienes visitas esperando autorización.</p></div>}
+    @else{<div class="visit-list">@for(visit of requests();track visit.id){<article class="visit-card"><div class="visit-avatar">{{visit.visitante_nombre.slice(0,1).toUpperCase()}}</div><div class="visit-details"><div class="visit-title"><div><h3>{{visit.visitante_nombre}}</h3><span class="id-tag">Identificación {{visit.identificacion}}</span></div><span class="pending-pill">Pendiente</span></div><div class="visit-meta"><span>⌂ {{visit.torre}} · Apartamento {{visit.apartamento}}</span><span>◷ {{formatDate(visit.solicitada_en)}}</span><span>Registrada por {{visit.portero}}</span></div>
+      @if(rejectingId===visit.id){<form class="reject-form" (ngSubmit)="decide(visit,'denegada')"><label>Motivo para denegar<textarea name="reason" [(ngModel)]="reason" required minlength="2" maxlength="500" rows="2" placeholder="Indica brevemente el motivo"></textarea></label><div><button class="deny-button" type="submit" [disabled]="saving() || reason.trim().length<2">{{saving()?'Guardando…':'Confirmar rechazo'}}</button><button class="cancel-button" type="button" (click)="cancelReject()" [disabled]="saving()">Cancelar</button></div></form>}
+      @else{<div class="visit-actions"><button class="approve-button" type="button" (click)="decide(visit,'autorizada')" [disabled]="saving()">✓ Autorizar ingreso</button><button class="deny-button" type="button" (click)="reject(visit)" [disabled]="saving()">Denegar</button></div>}
+    </div></article>}</div>}
+  </section>
+</main>

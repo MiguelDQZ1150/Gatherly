@@ -1,0 +1,31 @@
+<main class="correspondence-page">
+  <header class="correspondence-header"><div class="header-inner"><button type="button" class="back-button" (click)="back.emit()">← <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Tu conjunto, mejor conectado</span></a><span class="role-chip">Portería</span></div></header>
+  <section class="correspondence-hero"><div><p class="eyebrow">RECEPCIÓN Y ENTREGA</p><h1>Correspondencia</h1><p>Registra paquetes recibidos y lleva el control hasta que sean entregados.</p></div><div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m8 18 24-12 24 12v29L32 59 8 47zM8 18l24 13 24-13M32 31v28M20 12l24 13"/><path d="M39 36h17v15H39zM43 32h9v4"/></svg></div></section>
+  @if(error()){<p class="feedback error global-feedback" role="alert">{{error()}}</p>}
+  @if(success()){<p class="feedback success global-feedback" role="status">{{success()}}</p>}
+  <div class="correspondence-content">
+    <section class="intake-card">
+      <div class="section-heading"><span class="step">01</span><div><h2>Registrar paquete</h2><p>Indica para quién es y a qué apartamento debe llegar.</p></div></div>
+      @if(loading()){<div class="loading">Cargando destinos…</div>}
+      @else if(!destinations().length){<div class="empty-destinations"><strong>No hay apartamentos con residentes activos</strong><p>Vincula residentes a sus apartamentos para que aparezcan como destinatarios.</p></div>}
+      @else{<form (ngSubmit)="receive()"><div class="form-grid">
+        <label>Nombre del destinatario<input name="recipient" [(ngModel)]="recipient" required minlength="2" maxlength="120" placeholder="Nombre de la persona"></label>
+        <label>Descripción del paquete<input name="description" [(ngModel)]="description" required minlength="2" maxlength="500" placeholder="Sobre, caja, pedido…"></label>
+        <label>Torre / bloque<select name="tower" [(ngModel)]="selectedTower" (ngModelChange)="towerChanged()" required><option value="" disabled>Seleccionar torre o bloque</option>@for(tower of towers;track tower.id){<option [value]="tower.id">{{tower.name}}</option>}</select></label>
+        <label>Apartamento<select name="apartment" [(ngModel)]="selectedApartment" required [disabled]="!filteredDestinations.length"><option value="" disabled>Seleccionar apartamento</option>@for(item of filteredDestinations;track item.id){<option [value]="item.id">{{item.apartamento}} · {{item.residentes}}</option>}</select></label>
+      </div><div class="notice"><span>i</span><p>Al registrar, se notificará a los residentes activos del apartamento seleccionado. La entrega se confirma más abajo con el nombre de quien recibe.</p></div>
+      <button class="submit-button" type="submit" [disabled]="saving() || !destinations().length">{{saving()?'Registrando…':'Registrar correspondencia'}}<span>→</span></button></form>}
+    </section>
+    <section class="items-card"><div class="section-heading list-heading"><span class="step">02</span><div><h2>Paquetes recibidos</h2><p>{{pendingCount}} pendientes de entrega · últimos registros</p></div><button class="refresh-button" type="button" (click)="load()" [disabled]="loading()">Actualizar</button></div>
+      @if(loading()){<div class="loading">Cargando registros…</div>}
+      @else if(!items().length){<div class="empty-list"><span>▣</span><strong>No hay paquetes registrados</strong><p>Los paquetes recibidos aparecerán aquí para darles seguimiento.</p></div>}
+      @else{<div class="item-list">@for(item of items();track item.id){<article class="item-row"><div class="package-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="m5 12 15-8 15 8v17l-15 8-15-8zM5 12l15 8 15-8M20 20v17M13 8l15 9"/></svg></div><div class="item-info"><div class="item-title"><strong>{{item.destinatario_nombre}}</strong><span class="status" [class.delivered]="!!item.entregada_en">{{item.entregada_en?'Entregado':'Pendiente'}}</span></div><span>{{item.descripcion}}</span><small>{{item.torre}} · Apartamento {{item.apartamento}} · Recibido {{formatDate(item.recibida_en)}}</small>
+          @if(item.entregada_en){<small class="delivery-note">Entregado a {{item.receptor_nombre}} · ID {{item.receptor_identificacion}} · {{formatDate(item.entregada_en)}}</small><button type="button" class="deliver-button receipt-button" (click)="toggleReceipt(item)">{{receipt()?.id===item.id?'Ocultar comprobante':receiptLoading()?'Cargando comprobante…':'Ver firma de entrega'}}</button>
+            @if(receipt()?.id===item.id){<div class="receipt-panel"><strong>Comprobante de entrega</strong><span>{{receipt()?.receptor_nombre}} · {{receipt()?.receptor_identificacion}}</span><img [src]="receipt()?.firma_digital" alt="Firma digital de quien recibió el paquete"></div>}
+          }
+          @else if(deliveryId===item.id){<form class="delivery-form" (ngSubmit)="confirmDelivery(item)"><label [for]="'receiver-'+item.id">Nombre de quien recibe</label><input [id]="'receiver-'+item.id" [name]="'receiver-'+item.id" [(ngModel)]="receiverName" required minlength="2" maxlength="120" placeholder="Nombre y apellido"><label [for]="'receiver-id-'+item.id">Número de identificación</label><input [id]="'receiver-id-'+item.id" [name]="'receiver-id-'+item.id" [(ngModel)]="receiverIdentification" required minlength="3" maxlength="40" placeholder="Cédula u otro documento"><label>Firma digital de quien recibe</label><app-signature-pad (signatureChange)="signature=$event" /><p class="signature-hint">La persona debe firmar dentro del recuadro con su dedo, lápiz o mouse.</p><div class="delivery-actions"><button type="submit" [disabled]="saving() || receiverName.trim().length<2 || receiverIdentification.trim().length<3 || !signature">{{saving()?'Guardando…':'Confirmar entrega'}}</button><button type="button" class="cancel-button" (click)="cancelDelivery()" [disabled]="saving()">Cancelar</button></div>@if(deliveryError()){<p class="feedback error" role="alert">{{deliveryError()}}</p>}</form>}
+          @else{<button type="button" class="deliver-button" (click)="startDelivery(item)">Registrar entrega</button>}
+        </div></article>}</div>}
+    </section>
+  </div>
+</main>

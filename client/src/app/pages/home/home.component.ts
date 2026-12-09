@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
+import { ResidentService } from '../resident/resident.service';
 
 interface HomeModule {
   title: string;
@@ -14,15 +15,39 @@ interface HomeModule {
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
-export class HomeComponent {
+export class HomeComponent implements OnInit {
   @Input({ required: true }) profile!: GatherlyProfile;
   @Output() signedOut = new EventEmitter<void>();
   @Output() housingRequested = new EventEmitter<void>();
   @Output() usersRequested = new EventEmitter<void>();
   @Output() communityRequested = new EventEmitter<void>();
   @Output() reservationsRequested = new EventEmitter<void>();
+  @Output() profileRequested = new EventEmitter<void>();
+  @Output() residentAccessRequested = new EventEmitter<void>();
+  @Output() apartmentRequested = new EventEmitter<void>();
+  @Output() maintenanceRequested = new EventEmitter<void>();
+  @Output() maintenanceReportRequested = new EventEmitter<void>();
+
+  private readonly residentService=inject(ResidentService);
+  readonly pendingVisitCount=signal<number | null>(null);
+  readonly pendingCorrespondenceCount=signal<number | null>(null);
+  readonly apartmentSummary=signal('');
+  readonly residentSummaryLoaded=signal(false);
 
   homeMessage = '';
+
+  ngOnInit(){
+    if(this.profile.role!=='residente')return;
+    void Promise.allSettled([this.residentService.apartments(),this.residentService.pendingVisits(),this.residentService.correspondence()]).then(([apartments,visits,packages])=>{
+      if(apartments.status==='fulfilled'){
+        const first=apartments.value[0];
+        this.apartmentSummary.set(first?`${first.torre} · ${first.apartamento}`:'Sin apartamento vinculado');
+      }
+      if(visits.status==='fulfilled')this.pendingVisitCount.set(visits.value.length);
+      if(packages.status==='fulfilled')this.pendingCorrespondenceCount.set(packages.value.filter(item=>!item.entregada_en).length);
+      this.residentSummaryLoaded.set(true);
+    });
+  }
   readonly moreModule: HomeModule = {
     title: 'Más gestiones',
     description: 'Otros accesos de tu rol',
@@ -60,17 +85,16 @@ export class HomeComponent {
         { title: 'Comunidad', description: 'Comunicados y novedades', icon: '📣', tone: 'blue' },
       ],
       residente: [
+        { title: 'Visitas', description: this.pendingVisitCount() || this.pendingCorrespondenceCount() ? `${this.pendingVisitCount()} por autorizar · ${this.pendingCorrespondenceCount()} paquetes` : 'Visitas y correspondencia', icon: '🚪', tone: 'blue' },
+        { title: 'Mi apartamento', description: this.apartmentSummary() || 'Vivienda y grupo familiar', icon: '🏠', tone: 'sky' },
         { title: 'Reservas', description: 'Espacios comunes del conjunto', icon: '📅', tone: 'blue' },
-        { title: 'Mantenimientos', description: 'Reporta y consulta solicitudes', icon: '🛠️', tone: 'green' },
         { title: 'Comunidad', description: 'Noticias, avisos y actividades', icon: '👥', tone: 'sky' },
         { title: 'Servicios', description: 'Información y gestiones del conjunto', icon: '⚙️', tone: 'cyan' },
       ],
       mantenimiento: [
         { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: '🧰', tone: 'green' },
-        { title: 'Actividades', description: 'Registra avances y evidencias', icon: '📝', tone: 'blue' },
         { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: '🔔', tone: 'sky' },
         { title: 'Comunidad', description: 'Comunicados y publicaciones', icon: '📣', tone: 'cyan' },
-        { title: 'Historial técnico', description: 'Consulta intervenciones autorizadas', icon: '🏢', tone: 'cyan' },
       ],
     };
     const role = this.profile.role;
@@ -93,6 +117,21 @@ export class HomeComponent {
     if (module.title === 'Viviendas' && this.profile.role === 'administrador') {
       this.housingRequested.emit();
       return;
+    }
+    if ((module.title === 'Mantenimiento' && this.profile.role === 'administrador') ||
+        (module.title === 'Mis trabajos' && this.profile.role === 'mantenimiento')) {
+      this.maintenanceRequested.emit();
+      return;
+    }
+    if (module.title === 'Novedades' && this.profile.role === 'mantenimiento') {
+      this.maintenanceReportRequested.emit();
+      return;
+    }
+    if(module.title==='Visitas'&&this.profile.role==='residente'){
+      this.residentAccessRequested.emit();return;
+    }
+    if(module.title==='Mi apartamento'&&this.profile.role==='residente'){
+      this.apartmentRequested.emit();return;
     }
     this.homeMessage = `La vista de ${module.title.toLowerCase()} se habilitará en el siguiente paso.`;
   }

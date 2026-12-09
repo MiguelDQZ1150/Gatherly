@@ -1,0 +1,43 @@
+<main class="visits-page">
+  <header class="visits-header">
+    <div class="header-inner">
+      <button type="button" class="back-button" (click)="back.emit()" aria-label="Volver al inicio">← <span>Volver</span></button>
+      <a class="brand" href="/" aria-label="Gatherly"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Tu conjunto, mejor conectado</span></a>
+      <span class="role-chip">Portería</span>
+    </div>
+  </header>
+  <section class="visits-hero">
+    <div><p class="eyebrow">CONTROL DE ACCESO</p><h1>Registro de visitas</h1><p>Registra a la persona y envía la solicitud de autorización al residente.</p></div>
+    <div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="13" width="48" height="39" rx="7"/><circle cx="23" cy="29" r="6"/><path d="M14 44c2-7 16-7 18 0M37 27h12M37 35h12M37 43h8"/></svg></div>
+  </section>
+  <div class="visits-content">
+    <section class="register-card">
+      <div class="section-heading"><span class="step">01</span><div><h2>Nueva solicitud</h2><p>Completa los datos de la visita y el apartamento que la recibirá.</p></div></div>
+      @if(loading()) { <div class="loading">Cargando torres y apartamentos…</div> }
+      @else if(!destinations().length) { <div class="empty-destinations"><strong>No hay apartamentos con residentes activos</strong><p>Cuando el administrador vincule residentes a sus apartamentos, aparecerán aquí para recibir solicitudes.</p></div> }
+      @else {
+        <form (ngSubmit)="submit()">
+          <div class="form-grid">
+            <label>Nombre del visitante<input name="visitorName" [(ngModel)]="visitorName" required minlength="2" maxlength="120" autocomplete="off" placeholder="Nombre y apellido"></label>
+            <label>Número de identificación<input name="identification" [(ngModel)]="identification" required minlength="3" maxlength="40" autocomplete="off" placeholder="Cédula, pasaporte u otro"></label>
+            <label>Torre / bloque<select name="tower" [(ngModel)]="selectedTower" (ngModelChange)="towerChanged()" required><option value="" disabled>Seleccionar torre o bloque</option>@for(tower of towers;track tower.id){<option [value]="tower.id">{{tower.name}}</option>}</select></label>
+            <label>Apartamento<select name="apartment" [(ngModel)]="selectedApartment" required [disabled]="!filteredDestinations.length"><option value="" disabled>Seleccionar apartamento</option>@for(item of filteredDestinations;track item.id){<option [value]="item.id">{{item.apartamento}} · {{item.residentes}}</option>}</select></label>
+          </div>
+          <div class="notice"><span>i</span><p>Al enviar, el residente recibirá una solicitud para autorizar o denegar el ingreso. La visita quedará pendiente mientras responde.</p></div>
+          @if(error()){<p class="feedback error" role="alert">{{error()}}</p>}
+          @if(success()){<p class="feedback success" role="status">{{success()}}</p>}
+          <button class="submit-button" type="submit" [disabled]="saving() || !destinations().length">{{saving()?'Enviando solicitud…':'Enviar solicitud al residente'}}<span>→</span></button>
+        </form>
+      }
+    </section>
+
+    <section class="request-section">
+      <div class="section-heading list-heading"><span class="step">02</span><div><h2>Solicitudes recientes</h2><p>Seguimiento de las visitas que has registrado.</p></div><button class="refresh-button" type="button" (click)="load()" [disabled]="loading()">Actualizar</button></div>
+      @if(loading()){<div class="loading">Cargando solicitudes…</div>}
+      @else if(!requests().length){<div class="empty-list"><span>▤</span><strong>Aún no hay solicitudes</strong><p>Cuando registres una visita, podrás seguir aquí su estado.</p></div>}
+      @else {<div class="request-list">@for(request of requests();track request.id){
+        <article class="request-row"><div class="visitor-badge">{{request.visitante_nombre.slice(0,1).toUpperCase()}}</div><div class="request-info"><strong>{{request.visitante_nombre}}</strong><span>{{request.torre}} · Apartamento {{request.apartamento}} · ID {{request.identificacion}}</span><small>{{formatDate(request.solicitada_en)}}</small></div><span class="status" [class.approved]="request.decision==='autorizada'" [class.denied]="request.decision==='denegada'">{{statusLabel(request)}}</span></article>
+      }</div>}
+    </section>
+  </div>
+</main>

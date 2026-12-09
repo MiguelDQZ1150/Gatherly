@@ -1,0 +1,9 @@
+<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Residente</span></div></header>
+  <section class="resident-hero"><div><p>PAQUETES DE TU APARTAMENTO</p><h1>Correspondencia</h1><span>Consulta los paquetes que portería recibió para ti o tu apartamento.</span></div><div class="hero-symbol">▣</div></section>
+  <section class="resident-content"><div class="resident-section-heading"><div><h2>Paquetes recibidos</h2><p>{{pendingCount}} pendientes de recoger</p></div><button class="refresh" type="button" (click)="load()" [disabled]="loading()">{{loading()?'Actualizando…':'Actualizar'}}</button></div>
+    @if(error()){<p class="message error" role="alert">{{error()}}</p>}
+    @if(loading()){<div class="empty-state">Cargando correspondencia…</div>}
+    @else if(!items().length){<div class="empty-state"><span>▣</span><strong>No hay paquetes registrados</strong><p>Cuando portería reciba correspondencia para tu apartamento, aparecerá aquí.</p></div>}
+    @else{<div class="resident-package-list">@for(item of items();track item.id){<article class="resident-package" [class.package-delivered]="!!item.entregada_en"><div class="package-icon">▣</div><div class="package-copy"><div class="package-heading"><div><h3>{{item.destinatario_nombre}}</h3><span>{{item.descripcion}}</span></div><span class="package-status" [class.delivered]="!!item.entregada_en">{{item.entregada_en?'Entregado':'Pendiente de recoger'}}</span></div><div class="package-meta"><span>{{item.torre}} · Apartamento {{item.apartamento}}</span><span>Recibido {{formatDate(item.recibida_en)}} por {{item.recibido_por}}</span>@if(item.entregada_en){<span>Entregado {{formatDate(item.entregada_en)}} a {{item.receptor_nombre}}</span>}</div></div></article>}</div>}
+  </section>
+</main>
