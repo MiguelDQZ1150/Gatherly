@@ -8,13 +8,13 @@
   place-items: center;
   padding: 1.25rem;
   background: radial-gradient(ellipse at 85% 10%, #bad8fc70, transparent 34%), #f4f8fd;
-  color: #03173c;
+  color: var(--color-ink);
 }
 .app-recovery-state > div {
   width: min(100%, 29rem);
   padding: clamp(1.5rem, 5vw, 2.5rem);
   border: 1px solid #dce7f4;
-  border-radius: 1.25rem;
+  border-radius: var(--radius-xl);
   background: #fff;
   text-align: center;
   box-shadow: 0 18px 55px #03173c12;
@@ -25,11 +25,11 @@
   display: grid;
   place-items: center;
   margin: 0 auto 1rem;
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #0378e3, #012b6e);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-900));
   color: #fff;
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .app-recovery-state h1 {
   margin: 0;
@@ -45,8 +45,8 @@
   min-height: 45px;
   padding: 0.7rem 1.1rem;
   border: 0;
-  border-radius: 0.7rem;
-  background: #0378e3;
+  border-radius: var(--radius-md);
+  background: var(--color-brand-500);
   color: #fff;
   font: inherit;
   font-weight: 700;
@@ -67,7 +67,7 @@
     gap: 3px;
     padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
     border: 1px solid #dce6f1;
-    border-radius: 18px;
+    border-radius: var(--radius-xl);
     background: #fffffff2;
     box-shadow: 0 10px 30px #03173c1d;
     backdrop-filter: blur(18px);
@@ -81,7 +81,7 @@
     gap: 2px;
     padding: 4px 2px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: transparent;
     color: #61728a;
     font: inherit;
@@ -95,18 +95,18 @@
   .app-bottom-nav-item small {
     max-width: 100%;
     overflow: hidden;
-    font-size: 8px;
-    font-weight: 650;
+    font-size: var(--text-xs);
+    font-weight: 600;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .app-bottom-nav-item.active {
     background: #e9f3ff;
-    color: #004fb2;
+    color: var(--color-brand-700);
   }
   .app-bottom-nav-item.active > span {
-    color: #0378e3;
+    color: var(--color-brand-500);
   }
   body:has(.app-bottom-nav) {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));

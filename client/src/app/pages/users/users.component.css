@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  color: #03173c;
+  color: var(--color-ink);
 }
 .users-page {
   min-height: 100vh;
@@ -9,7 +9,7 @@
   background: #f4f8fd;
 }
 .users-page > header {
-  background: #012b6e;
+  background: var(--color-brand-900);
   color: #fff;
 }
 .users-heading,
@@ -43,8 +43,8 @@
 }
 .eyebrow {
   margin: 1rem 0 0.2rem;
-  color: #bad8fc;
-  font-size: 0.72rem;
+  color: var(--color-brand-100);
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
 }
 h1 {
@@ -58,29 +58,29 @@ h1 {
   min-height: 42px;
   padding: 0.55rem 0.9rem;
   border: 1px solid transparent;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-md);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .primary {
-  background: #004fb2;
+  background: var(--color-brand-700);
   color: #fff;
 }
 header .primary {
   background: #fff;
-  color: #004fb2;
+  color: var(--color-brand-700);
 }
 .header-secondary,
 .close-preview {
   min-height: 42px;
   padding: 0.55rem 0.85rem;
   border: 1px solid #ffffff80;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-md);
   background: transparent;
   color: #fff;
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .file-button {
@@ -99,7 +99,7 @@ header .primary {
   white-space: nowrap;
 }
 .file-button:focus-within {
-  outline: 3px solid #bad8fc;
+  outline: 3px solid var(--color-brand-100);
   outline-offset: 2px;
 }
 .file-button.disabled {
@@ -110,13 +110,13 @@ header .primary {
 .actions button {
   border-color: #bdd0e7;
   background: #fff;
-  color: #004fb2;
+  color: var(--color-brand-700);
 }
 .directory {
   margin-top: 1.5rem;
   padding: clamp(1rem, 3vw, 1.6rem);
-  border: 1px solid #d6e4f4;
-  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   background: #fff;
 }
 .directory-heading h2,
@@ -125,7 +125,7 @@ header .primary {
 }
 .directory-heading p {
   margin: 0.3rem 0 0;
-  color: #718199;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 .user-sections {
@@ -142,9 +142,9 @@ header .primary {
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border: 1px solid #c8d9ed;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
   background: #f7faff;
-  color: #012b6e;
+  color: var(--color-brand-900);
   font: inherit;
   font-weight: 700;
   text-align: left;
@@ -155,17 +155,17 @@ header .primary {
     box-shadow 0.15s;
 }
 .user-sections button:hover {
-  border-color: #62a6f3;
+  border-color: var(--color-brand-300);
   background: #eef6ff;
 }
 .user-sections button.active {
-  border-color: #0378e3;
+  border-color: var(--color-brand-500);
   background: #eaf4ff;
-  box-shadow: inset 0 0 0 1px #0378e3;
-  color: #004fb2;
+  box-shadow: inset 0 0 0 1px var(--color-brand-500);
+  color: var(--color-brand-700);
 }
 .user-sections button:focus-visible {
-  outline: 3px solid #62a6f3;
+  outline: 3px solid var(--color-brand-300);
   outline-offset: 2px;
 }
 .user-sections small {
@@ -176,11 +176,11 @@ header .primary {
   padding: 0 0.45rem;
   border-radius: 999px;
   background: #d8eaff;
-  color: #004fb2;
+  color: var(--color-brand-700);
   font-size: 0.82rem;
 }
 .user-sections button.active small {
-  background: #0378e3;
+  background: var(--color-brand-500);
   color: #fff;
 }
 .filters {
@@ -193,7 +193,7 @@ header .primary {
 .dialog label {
   display: grid;
   gap: 0.4rem;
-  color: #012b6e;
+  color: var(--color-brand-900);
   font-size: 0.88rem;
   font-weight: 600;
 }
@@ -204,9 +204,9 @@ select {
   min-height: 43px;
   padding: 0.55rem 0.7rem;
   border: 1px solid #99b4d4;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: #fff;
-  color: #03173c;
+  color: var(--color-ink);
   font: inherit;
 }
 .table-scroll {
@@ -219,12 +219,12 @@ table {
 th,
 td {
   padding: 0.75rem;
-  border-bottom: 1px solid #d6e4f4;
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: middle;
 }
 thead th {
-  background: #012b6e;
+  background: var(--color-brand-900);
   color: #fff;
   font-size: 0.86rem;
 }
@@ -235,10 +235,10 @@ tbody tr:nth-child(even) {
   display: inline-block;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  background: #e6f8ef;
-  color: #08734e;
+  background: var(--color-success-bg);
+  color: var(--color-success);
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 .status.inactive {
   background: #fff1ee;
@@ -259,22 +259,22 @@ tbody tr:nth-child(even) {
 .alert,
 .notice {
   padding: 0.7rem 0.9rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
 }
 .alert {
-  background: #fff0f0;
-  color: #a92e3a;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 .notice {
-  background: #eaf9f2;
-  color: #08734e;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 .import-preview,
 .import-report {
   margin: 1rem 0;
   padding: 1rem;
-  border: 1px solid #bad8fc;
-  border-radius: 0.7rem;
+  border: 1px solid var(--color-brand-100);
+  border-radius: var(--radius-md);
   background: #f6faff;
 }
 .preview-heading,
@@ -288,7 +288,7 @@ tbody tr:nth-child(even) {
 .preview-heading h3,
 .import-report h3 {
   margin: 0;
-  color: #012b6e;
+  color: var(--color-brand-900);
 }
 .preview-heading p,
 .preview-actions span {
@@ -298,14 +298,14 @@ tbody tr:nth-child(even) {
 }
 .close-preview {
   border-color: #bdd0e7;
-  color: #004fb2;
+  color: var(--color-brand-700);
 }
 .preview-actions {
   justify-content: flex-end;
   margin: 1rem 0 0;
 }
 .invalid-row {
-  background: #fff0f0 !important;
+  background: var(--color-danger-bg) !important;
   color: #94343c;
 }
 .import-report {
@@ -335,7 +335,7 @@ tbody tr:nth-child(even) {
   max-height: calc(100svh - 2rem);
   overflow: auto;
   padding: clamp(1.2rem, 4vw, 2rem);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: #fff;
   box-shadow: 0 22px 60px #03173c45;
 }
@@ -344,14 +344,14 @@ tbody tr:nth-child(even) {
 }
 .dialog-heading .eyebrow {
   margin-top: 0;
-  color: #0378e3;
+  color: var(--color-brand-500);
 }
 .close {
   width: 40px;
   padding: 0;
-  border-color: #d6e4f4;
+  border-color: var(--color-border);
   background: #fff;
-  color: #012b6e;
+  color: var(--color-brand-900);
   font-size: 1.5rem;
 }
 fieldset {
