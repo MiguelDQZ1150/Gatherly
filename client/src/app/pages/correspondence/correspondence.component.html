@@ -28,10 +28,10 @@
         @else if (!items().length) { <app-empty-state icon="package" title="No hay paquetes registrados">Los paquetes recibidos aparecerán aquí para darles seguimiento.</app-empty-state> }
         @else {
           @for (item of items(); track item.id) {
-            <app-list-item [avatar]="item.destinatario_nombre" [title]="item.destinatario_nombre" [subtitle]="item.descripcion" [meta]="item.torre + ' · Apartamento ' + item.apartamento + ' · Recibido ' + formatDate(item.recibida_en)">
+            <app-list-item [avatar]="item.destinatario_nombre" [title]="item.destinatario_nombre" [subtitle]="item.descripcion" [meta]="item.torre + ' · Apartamento ' + item.apartamento + ' · Recibido ' + (item.recibida_en | dateTime)">
               <app-status-badge itemEnd [tone]="item.entregada_en ? 'success' : 'warning'">{{ item.entregada_en ? 'Entregado' : 'Pendiente' }}</app-status-badge>
               @if (item.entregada_en) {
-                <small class="muted grow">Entregado a {{ item.receptor_nombre }} · ID {{ item.receptor_identificacion }} · {{ formatDate(item.entregada_en) }}</small>
+                <small class="muted grow">Entregado a {{ item.receptor_nombre }} · ID {{ item.receptor_identificacion }} · {{ (item.entregada_en | dateTime) }}</small>
                 <button type="button" class="btn btn--ghost btn--sm" [disabled]="receiptLoading()" (click)="toggleReceipt(item)">{{ receiptLoading() ? 'Cargando comprobante…' : 'Ver firma de entrega' }}</button>
               } @else {
                 <button type="button" class="btn btn--primary btn--sm" (click)="startDelivery(item)">Registrar entrega</button>

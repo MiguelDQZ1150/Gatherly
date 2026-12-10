@@ -27,15 +27,15 @@
                 <tr>
                   <td data-label="Visitante"><div><strong>{{ record.visitante_nombre }}</strong><small>ID {{ record.identificacion }}</small></div></td>
                   <td data-label="Destino"><div><strong>{{ record.torre }}</strong><small>Apartamento {{ record.apartamento }}</small></div></td>
-                  <td data-label="Solicitud"><div>{{ formatDate(record.solicitada_en) }}<small>{{ statusLabel(record) }}</small></div></td>
+                  <td data-label="Solicitud"><div>{{ (record.solicitada_en | dateTime) }}<small>{{ statusLabel(record) }}</small></div></td>
                   <td data-label="Autorización"><div>
                     <app-status-badge [tone]="record.decision === 'autorizada' ? 'success' : record.decision === 'denegada' ? 'danger' : 'warning'">{{ record.decision === 'autorizada' ? 'Autorizada' : record.decision === 'denegada' ? 'Denegada' : 'Pendiente' }}</app-status-badge>
                     @if (record.decidida_por) { <small>Por {{ record.decidida_por }}</small> }
                     @if (record.motivo_decision) { <small>{{ record.motivo_decision }}</small> }
                   </div></td>
                   <td data-label="Ingreso / salida"><div>
-                    @if (record.ingreso_en) { Entrada · {{ formatDate(record.ingreso_en) }}<small>Registró {{ record.ingreso_registrado_por }}</small> } @else { <small>Sin ingreso</small> }
-                    @if (record.salida_en) { <span class="block">Salida · {{ formatDate(record.salida_en) }}</span><small>Registró {{ record.salida_registrada_por }}</small> }
+                    @if (record.ingreso_en) { Entrada · {{ (record.ingreso_en | dateTime) }}<small>Registró {{ record.ingreso_registrado_por }}</small> } @else { <small>Sin ingreso</small> }
+                    @if (record.salida_en) { <span class="block">Salida · {{ (record.salida_en | dateTime) }}</span><small>Registró {{ record.salida_registrada_por }}</small> }
                   </div></td>
                   <td data-label="Registró"><strong>{{ record.registrada_por }}</strong></td>
                 </tr>

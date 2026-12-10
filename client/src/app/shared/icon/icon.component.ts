@@ -37,10 +37,7 @@ const ICONS = {
       path: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
     },
   ],
-  briefcase: [
-    { path: 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16' },
-    { rect: [2, 6, 20, 14, 2] },
-  ],
+  briefcase: [{ path: 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16' }, { rect: [2, 6, 20, 14, 2] }],
   calendar: [{ rect: [3, 4, 18, 18, 2] }, { path: 'M16 2v4' }, { path: 'M8 2v4' }, { path: 'M3 10h18' }],
   door: [
     { path: 'M13 4h3a2 2 0 0 1 2 2v14' },
@@ -53,10 +50,14 @@ const ICONS = {
   more: [{ circle: [12, 12, 1] }, { circle: [19, 12, 1] }, { circle: [5, 12, 1] }],
   home: [
     { path: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8' },
-    { path: 'M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
+    {
+      path: 'M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    },
   ],
   package: [
-    { path: 'M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z' },
+    {
+      path: 'M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z',
+    },
     { path: 'M12 22V12' },
     { path: 'm3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7' },
     { path: 'm7.5 4.27 9 5.15' },
@@ -96,7 +97,12 @@ const ICONS = {
     { path: 'M12 9v4' },
     { path: 'M12 17h.01' },
   ],
-  grid: [{ rect: [3, 3, 7, 7, 1] }, { rect: [14, 3, 7, 7, 1] }, { rect: [14, 14, 7, 7, 1] }, { rect: [3, 14, 7, 7, 1] }],
+  grid: [
+    { rect: [3, 3, 7, 7, 1] },
+    { rect: [14, 3, 7, 7, 1] },
+    { rect: [14, 14, 7, 7, 1] },
+    { rect: [3, 14, 7, 7, 1] },
+  ],
   message: [{ path: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z' }],
   pencil: [
     {
@@ -133,6 +139,16 @@ const ICONS = {
     { circle: [12, 12, 3] },
     { path: 'm16 16-1.9-1.9' },
   ],
+  eye: [
+    { path: 'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0' },
+    { circle: [12, 12, 3] },
+  ],
+  'eye-off': [
+    { path: 'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49' },
+    { path: 'M14.084 14.158a3 3 0 0 1-4.242-4.242' },
+    { path: 'M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143' },
+    { path: 'm2 2 20 20' },
+  ],
   menu: [{ path: 'M4 12h16' }, { path: 'M4 6h16' }, { path: 'M4 18h16' }],
 } satisfies Record<string, Shape[]>;
 
@@ -143,12 +159,28 @@ export type IconName = keyof typeof ICONS;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'icon', 'aria-hidden': 'true' },
-  styles: [':host{display:inline-flex;width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}svg{width:100%;height:100%}'],
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" [attr.stroke-width]="strokeWidth()" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+  styles: [
+    ':host{display:inline-flex;width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}svg{width:100%;height:100%}',
+  ],
+  template: `<svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    [attr.stroke-width]="strokeWidth()"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    focusable="false"
+  >
     @for (shape of shapes(); track $index) {
-      @if (shape.path) { <path [attr.d]="shape.path" /> }
-      @if (shape.circle; as c) { <circle [attr.cx]="c[0]" [attr.cy]="c[1]" [attr.r]="c[2]" /> }
-      @if (shape.rect; as r) { <rect [attr.x]="r[0]" [attr.y]="r[1]" [attr.width]="r[2]" [attr.height]="r[3]" [attr.rx]="r[4]" /> }
+      @if (shape.path) {
+        <path [attr.d]="shape.path" />
+      }
+      @if (shape.circle; as c) {
+        <circle [attr.cx]="c[0]" [attr.cy]="c[1]" [attr.r]="c[2]" />
+      }
+      @if (shape.rect; as r) {
+        <rect [attr.x]="r[0]" [attr.y]="r[1]" [attr.width]="r[2]" [attr.height]="r[3]" [attr.rx]="r[4]" />
+      }
     }
   </svg>`,
 })

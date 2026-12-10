@@ -79,6 +79,24 @@
     border-color var(--duration-fast) var(--ease),
     box-shadow var(--duration-fast) var(--ease);
 }
+/* Botón para elegir archivo: <label class="btn"><input type="file" />Importar Excel</label>. */
+label.btn {
+  position: relative;
+}
+label.btn > input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+label.btn:focus-within {
+  outline: 3px solid var(--color-brand-300);
+  outline-offset: 2px;
+}
+.btn.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
 .btn--block {
   width: 100%;
   min-height: 48px;
@@ -409,6 +427,15 @@ textarea.input {
 }
 .muted {
   color: var(--color-text-muted);
+}
+/* Texto solo para lectores de pantalla. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 @media (max-width: 640px) {
   .panel-pad {

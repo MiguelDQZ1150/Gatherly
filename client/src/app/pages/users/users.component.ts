@@ -1,5 +1,6 @@
-import { Component, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
+import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UI } from '../../shared/ui';
 import readXlsxFile from 'read-excel-file';
 import { type ImportedUserInput, type ManagedUser, type UserInput, type UserRole, UsersService } from './users.service';
 
@@ -7,7 +8,7 @@ interface ImportPreviewRow extends ImportedUserInput { errors: string[]; }
 
 @Component({
   selector: 'app-users',
-  imports: [FormsModule],
+  imports: [...UI, FormsModule],
   templateUrl: './users.component.html',
   styleUrl: './users.component.css',
 })
@@ -31,7 +32,6 @@ export class UsersComponent implements OnInit {
   readonly statusFilter = signal('todos');
   readonly mode = signal<'closed' | 'create' | 'edit'>('closed');
   readonly selected = signal<ManagedUser | null>(null);
-  private overlayPointerStarted = false;
   readonly residentCount = computed(() => this.users().filter(user => user.rol === 'residente').length);
   readonly operationalCount = computed(() => this.users().filter(user => user.rol !== 'residente').length);
   get sectionRoleOptions(){return this.section()==='residents'?this.roles.filter(role=>role.value==='residente'):this.roles.filter(role=>role.value!=='residente')}
@@ -184,17 +184,6 @@ export class UsersComponent implements OnInit {
     this.draft = this.newDraft();
   }
 
-  overlayPointerDown(event: PointerEvent) {
-    this.overlayPointerStarted = event.target === event.currentTarget;
-  }
-
-  overlayPointerUp(event: PointerEvent) {
-    const shouldClose = this.overlayPointerStarted && event.target === event.currentTarget;
-    this.overlayPointerStarted = false;
-    if (shouldClose) this.closeForm();
-  }
-
-  overlayPointerCancel() { this.overlayPointerStarted = false; }
 
   async save() {
     if (this.saving()) return;
@@ -245,6 +234,4 @@ export class UsersComponent implements OnInit {
     return error instanceof Error ? error.message : 'No se pudo completar la operación.';
   }
 
-  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
-  @HostListener('document:keydown.escape') onEscape() { if (this.mode() !== 'closed' && !this.saving()) this.closeForm(); }
 }

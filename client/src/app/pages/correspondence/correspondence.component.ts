@@ -43,5 +43,4 @@ export class CorrespondenceComponent implements OnInit{
     finally{this.saving.set(false)}
   }
   async toggleReceipt(item:CorrespondenceItem){if(this.receipt()?.id===item.id){this.receipt.set(null);return}this.receipt.set(null);this.receiptLoading.set(true);this.error.set('');try{this.receipt.set(await this.service.receipt(item.id))}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo cargar el comprobante.')}finally{this.receiptLoading.set(false)}}
-  formatDate(value:string){return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value))}
 }

@@ -1,25 +1,25 @@
-import { IconComponent } from '../../shared/icon/icon.component';
 import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
-import { BrandComponent } from '../../shared/brand/brand.component';
+import { UI } from '../../shared/ui';
+import type { IconName } from '../../shared/icon/icon.component';
 import {FormsModule} from '@angular/forms';
 import type {GatherlyProfile} from '../../auth.service';
 import {ProfileService,type ProfileDetails,type ProfileNotification} from './profile.service';
 
 type ProfileSection='overview'|'edit'|'notifications'|'password';
-@Component({selector:'app-profile',standalone:true,imports: [BrandComponent, IconComponent, FormsModule],templateUrl:'./profile.component.html',styleUrl:'./profile.component.css'})
+@Component({selector:'app-profile',standalone:true,imports: [...UI, FormsModule],templateUrl:'./profile.component.html',styleUrl:'./profile.component.css'})
 export class ProfileComponent implements OnInit{
   @Input({required:true}) profile!:GatherlyProfile;
   @Output() back=new EventEmitter<void>();
   @Output() signedOut=new EventEmitter<void>();
   @Output() profileUpdated=new EventEmitter<GatherlyProfile>();
+  readonly menu:{key:ProfileSection;label:string;icon:IconName}[]=[{key:'overview',label:'Resumen',icon:'user'},{key:'edit',label:'Editar información',icon:'pencil'},{key:'notifications',label:'Notificaciones',icon:'bell'},{key:'password',label:'Cambiar contraseña',icon:'lock'}];
   account=signal<ProfileDetails|null>(null);notifications=signal<ProfileNotification[]>([]);
   loading=signal(true);saving=signal(false);error=signal('');success=signal('');section:ProfileSection='overview';
-  nameDraft='';phoneDraft='';newPassword='';confirmPassword='';showNewPassword=false;
+  nameDraft='';phoneDraft='';newPassword='';confirmPassword='';
   constructor(private readonly service:ProfileService){}
   ngOnInit(){void this.loadProfile()}
   get displayName(){return this.account()?.name??this.profile.name}
   get roleLabel(){return ({administrador:'Administrador',residente:'Residente',mantenimiento:'Mantenimiento',portero:'Portero'} as Record<string,string>)[this.account()?.role??this.profile.role??'']??'Usuario'}
-  get initials(){return this.displayName.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'U'}
   get unreadCount(){return this.notifications().filter(item=>!item.leida_en).length}
   async loadProfile(){this.loading.set(true);this.error.set('');try{this.account.set(await this.service.details());void this.loadNotifications()}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo cargar tu perfil.')}finally{this.loading.set(false)}}
   open(section:ProfileSection){this.section=section;this.error.set('');this.success.set('');if(section==='edit'){this.nameDraft=this.account()?.name??this.profile.name;this.phoneDraft=this.account()?.telefono??''}if(section==='notifications')void this.loadNotifications()}
@@ -28,5 +28,4 @@ export class ProfileComponent implements OnInit{
   async markRead(item:ProfileNotification){if(item.leida_en)return;try{await this.service.markRead(item.id);this.notifications.update(list=>list.map(note=>note.id===item.id?{...note,leida_en:new Date().toISOString()}:note))}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo marcar la notificación como leída.')}}
   async changePassword(){this.error.set('');this.success.set('');if(this.newPassword.length<8){this.error.set('La contraseña debe tener al menos 8 caracteres.');return}if(this.newPassword!==this.confirmPassword){this.error.set('Las contraseñas no coinciden.');return}this.saving.set(true);try{const {error}=await this.service.updatePassword(this.newPassword);if(error)throw new Error(error.message);this.newPassword='';this.confirmPassword='';this.success.set('La contraseña se actualizó correctamente.')}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo actualizar la contraseña.')}finally{this.saving.set(false)}}
   notificationLabel(item:ProfileNotification){const labels:Record<string,string>={solicitud_visita:'Solicitud de visita',correspondencia_recibida:'Correspondencia',solicitud_reserva:'Reserva',reserva_decidida:'Reserva',comunicado:'Comunicado',novedad:'Novedad'};return labels[item.tipo]??'Notificación'}
-  formatDate(value:string){return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value))}
 }

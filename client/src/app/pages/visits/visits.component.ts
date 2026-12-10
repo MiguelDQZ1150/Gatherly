@@ -99,5 +99,4 @@ export class VisitsComponent implements OnInit {
     if(request.decision==='denegada')return 'Denegada';
     return 'Esperando al residente';
   }
-  formatDate(value:string){return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
 }

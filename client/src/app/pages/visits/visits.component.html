@@ -29,7 +29,7 @@
       @else if (!requests().length) { <app-empty-state icon="clipboard" title="Aún no hay solicitudes">Cuando registres una visita, podrás seguir aquí su estado.</app-empty-state> }
       @else {
         @for (request of requests(); track request.id) {
-          <app-list-item [avatar]="request.visitante_nombre" [title]="request.visitante_nombre" [subtitle]="request.torre + ' · Apartamento ' + request.apartamento + ' · ID ' + request.identificacion" [meta]="formatDate(request.solicitada_en)">
+          <app-list-item [avatar]="request.visitante_nombre" [title]="request.visitante_nombre" [subtitle]="request.torre + ' · Apartamento ' + request.apartamento + ' · ID ' + request.identificacion" [meta]="(request.solicitada_en | dateTime)">
             <app-status-badge itemEnd [tone]="statusTone(request)">{{ statusLabel(request) }}</app-status-badge>
             @if (!request.decision) { <button type="button" class="btn btn--secondary btn--sm" (click)="openCall(request)" [disabled]="busyId() === request.id">Registrar llamada</button> }
             @if (request.decision === 'autorizada' && !request.ingreso_en) { <button type="button" class="btn btn--primary btn--sm" (click)="registerEntry(request)" [disabled]="busyId() === request.id">Registrar ingreso</button> }
