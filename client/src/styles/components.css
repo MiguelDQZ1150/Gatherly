@@ -317,3 +317,8 @@ textarea.input {
     padding-bottom: calc(var(--bottom-nav-space) + env(safe-area-inset-bottom));
   }
 }
+
+/* El logo dentro de un enlace no se subraya. */
+a:has(> app-brand) {
+  text-decoration: none;
+}

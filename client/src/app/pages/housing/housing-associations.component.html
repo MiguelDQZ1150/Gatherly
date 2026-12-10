@@ -13,7 +13,7 @@
         <div><p class="association-kicker">GESTIÓN RESIDENCIAL</p><h2 id="association-list-title">Residentes por apartamento</h2><p>Consulta las vinculaciones vigentes y los apartamentos disponibles.</p></div>
       </div>
       @if (loading()) { <p role="status">Cargando viviendas y residentes…</p> }
-      @else if (error()) { <p class="association-error" role="alert">{{ error() }}</p><button type="button" class="secondary" (click)="load()">Reintentar</button> }
+      @else if (error()) { <p class="association-error" role="alert">{{ error() }}</p><button type="button" class="btn btn--secondary" (click)="load()">Reintentar</button> }
       @else if (!towers().length) { <div class="association-empty"><strong>No hay torres registradas</strong><span>Crea las viviendas desde Importación manual o masiva para comenzar.</span></div> }
       @else {
         @if (notice()) { <p class="association-notice" role="status">{{ notice() }}</p> }
@@ -45,11 +45,11 @@
                       <td><span>{{ resident.telefono || 'Sin teléfono' }}</span><small>{{ resident.correo }}</small></td>
                       <td><span class="relationship-pill">{{ relationshipLabel(resident.relacion) }}</span></td>
                       <td><span class="association-status assigned"><i></i>Asignado</span></td>
-                      <td><div class="association-row-actions"><button type="button" class="secondary" (click)="openEnd(apartment)">Finalizar</button><button type="button" class="secondary" (click)="openHistory(apartment)">Historial</button></div></td>
+                      <td><div class="association-row-actions"><button type="button" class="btn btn--danger btn--sm" (click)="openEnd(apartment)">Finalizar</button><button type="button" class="btn btn--secondary btn--sm" (click)="openHistory(apartment)">Historial</button></div></td>
                     } @else {
                       <td colspan="4"><span class="unlinked-resident">Este apartamento aún no tiene residente asociado.</span></td>
                       <td><span class="association-status available"><i></i>Disponible</span></td>
-                      <td><div class="association-row-actions"><button type="button" class="secondary" (click)="openHistory(apartment)">Historial</button></div></td>
+                      <td><div class="association-row-actions"><button type="button" class="btn btn--secondary btn--sm" (click)="openHistory(apartment)">Historial</button></div></td>
                     }
                   </tr>
                 } @empty { <tr><td class="association-no-results" colspan="7">{{ apartments().length ? 'No hay coincidencias para la búsqueda.' : 'Esta torre todavía no tiene apartamentos.' }}</td></tr> }
@@ -140,7 +140,7 @@
           <label>Motivo<textarea name="endReason" [(ngModel)]="endReason" required minlength="3" maxlength="500" rows="3" placeholder="Por ejemplo: terminó el contrato de arriendo"></textarea></label>
           @if (linkedResident(apartment.id)?.relacion === 'propietario') { <label class="association-check"><input type="checkbox" name="endTitle" [(ngModel)]="endTitle"> También deja de ser propietario (venta del apartamento)</label> }
           @if (modalError()) { <p class="association-error" role="alert">{{ modalError() }}</p> }
-          <div class="association-modal-actions"><button type="button" class="secondary" (click)="closeEnd()" [disabled]="saving()">Cancelar</button><button type="submit" [disabled]="saving() || endReason.trim().length < 3">{{ saving() ? 'Guardando…' : 'Finalizar ocupación' }}</button></div>
+          <div class="association-modal-actions"><button type="button" class="association-cancel" (click)="closeEnd()" [disabled]="saving()">Cancelar</button><button class="primary" type="submit" [disabled]="saving() || endReason.trim().length < 3">{{ saving() ? 'Guardando…' : 'Finalizar ocupación' }}</button></div>
         </form>
       </section>
     </div>
@@ -163,7 +163,7 @@
               }
             </ol>
           }
-          <div class="association-modal-actions"><button type="button" class="secondary" (click)="closeHistory()">Cerrar</button></div>
+          <div class="association-modal-actions"><button type="button" class="association-cancel" (click)="closeHistory()">Cerrar</button></div>
         </div>
       </section>
     </div>

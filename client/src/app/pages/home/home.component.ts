@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
 import { ResidentService } from '../resident/resident.service';
 
@@ -11,7 +12,7 @@ interface HomeModule {
 
 @Component({
   selector: 'app-home',
-  standalone: true,
+  standalone:true,imports:[BrandComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })

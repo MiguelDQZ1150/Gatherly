@@ -1,6 +1,6 @@
 <main class="home-shell">
   <header class="home-header">
-    <a class="home-logo" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Logo oficial de Gatherly" /></a>
+    <a class="home-logo" href="/" aria-label="Gatherly, inicio"><app-brand [size]="36" /></a>
     <div class="home-header-actions">
       <span class="role-pill"><i></i>{{ roleLabel }}</span>
       <button class="header-icon-button notification-button" type="button" aria-label="Notificaciones" (click)="openModule({ title: 'Notificaciones', description: '', icon: '🔔', tone: 'blue' })">♧</button>

@@ -2,7 +2,7 @@
   <header class="community-header">
     <div class="community-topbar">
       <button class="back-button" type="button" (click)="back.emit()">← Volver al inicio</button>
-      <div class="brand"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>{{ firstName }} · {{ profile.role }}</span></div>
+      <div class="brand"><app-brand tone="dark" [size]="30" /></div>
     </div>
     <section class="hero">
       <div><p class="eyebrow">CONVERSACIONES DEL CONJUNTO</p><h1>Comunidad</h1><p>Información oficial y conversaciones de quienes viven y trabajan aquí.</p></div>

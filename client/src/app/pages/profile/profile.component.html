@@ -1,5 +1,5 @@
 <main class="profile-page">
-  <header class="profile-header"><div class="header-inner"><button class="back-button" type="button" (click)="back.emit()" aria-label="Volver">← <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Tu conjunto, mejor conectado</span></a><button class="menu-button" type="button" aria-label="Menú principal" (click)="back.emit()">☰</button></div></header>
+  <header class="profile-header"><div class="header-inner"><button class="back-button" type="button" (click)="back.emit()" aria-label="Volver">← <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><app-brand tone="dark" [size]="30" /></a><button class="menu-button" type="button" aria-label="Menú principal" (click)="back.emit()">☰</button></div></header>
   <section class="profile-title"><div><p class="eyebrow">CUENTA Y PREFERENCIAS</p><h1>Mi perfil</h1></div><button class="title-bell" type="button" aria-label="Ver notificaciones" (click)="open('notifications')">♧ @if(unreadCount){<i>{{unreadCount}}</i>}</button></section>
   @if(loading()){<div class="loading-state">Cargando tu perfil…</div>}
   @else {

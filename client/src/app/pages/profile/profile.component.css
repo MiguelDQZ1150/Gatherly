@@ -66,10 +66,14 @@
   align-items: center;
   justify-content: space-between;
   color: #fff;
+  /* La banda oscura continúa la barra superior a todo el ancho: antes el título blanco quedaba sobre fondo claro. */
+  background: #031b45;
+  box-shadow: 0 0 0 100vmax #031b45;
+  clip-path: inset(0 -100vmax);
 }
 .eyebrow {
   margin: 0 0 0.3rem;
-  color: #8fbdff;
+  color: var(--color-brand-100);
   font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.14em;

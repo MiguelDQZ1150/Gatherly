@@ -1,7 +1,7 @@
 <main class="porter-shell">
   <div class="porter-app">
     <header class="porter-header">
-      <a class="porter-logo" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Logo oficial de Gatherly" /><span>Tu conjunto, mejor conectado</span></a>
+      <a class="porter-logo" href="/" aria-label="Gatherly, inicio"><app-brand tone="dark" [size]="36" /></a>
       <div class="porter-header-actions">
         <button type="button" class="porter-icon-button" aria-label="Notificaciones" (click)="openAction('Notificaciones')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
         <button type="button" class="porter-avatar" [attr.aria-label]="'Abrir perfil de ' + firstName" (click)="profileRequested.emit()">{{ firstName.slice(0, 1).toUpperCase() }}</button>
@@ -35,11 +35,11 @@
     </section>
 
     <nav class="porter-bottom-nav" aria-label="Navegación de portería">
-      <button class="porter-nav-item active" type="button" aria-current="page"><span>⌂</span><small>Inicio</small></button>
-      <button class="porter-nav-item" type="button" (click)="visitsRequested.emit()"><span class="nav-id">▤</span><small>Visitas</small></button>
-      <button class="porter-nav-item" type="button" (click)="correspondenceRequested.emit()"><span>✉</span><small>Correspondencia</small></button>
-      <button class="porter-nav-item" type="button" (click)="historyRequested.emit()"><span>▤◷</span><small>Historial</small></button>
-      <button class="porter-nav-item" type="button" (click)="openAction(actions[3].description)"><span>◎</span><small>Comunidad</small></button>
+      <button class="porter-nav-item active" type="button" aria-current="page"><span><app-icon name="home" /></span><small>Inicio</small></button>
+      <button class="porter-nav-item" type="button" (click)="visitsRequested.emit()"><span class="nav-id"><app-icon name="clipboard" /></span><small>Visitas</small></button>
+      <button class="porter-nav-item" type="button" (click)="correspondenceRequested.emit()"><span><app-icon name="package" /></span><small>Correspondencia</small></button>
+      <button class="porter-nav-item" type="button" (click)="historyRequested.emit()"><span><app-icon name="history" /></span><small>Historial</small></button>
+      <button class="porter-nav-item" type="button" (click)="openAction(actions[3].description)"><span><app-icon name="megaphone" /></span><small>Comunidad</small></button>
     </nav>
 
     <p class="porter-toast" role="status" aria-live="polite" [hidden]="!activeAction">{{ activeAction }}</p>

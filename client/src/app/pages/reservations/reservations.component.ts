@@ -1,4 +1,6 @@
 import { Component, Input, OnInit, inject, output, signal } from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile } from '../../auth.service';
 import { type ReservableSpace, type ReservationApartment, type ReservationAvailability, type ReservationOccupancy, type ReservationRequest, ReservationsService } from './reservations.service';
@@ -6,7 +8,7 @@ import { type ReservableSpace, type ReservationApartment, type ReservationAvaila
 @Component({
   selector: 'app-reservations',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BrandComponent, IconComponent, FormsModule],
   templateUrl: './reservations.component.html',
   styleUrl: './reservations.component.css',
 })

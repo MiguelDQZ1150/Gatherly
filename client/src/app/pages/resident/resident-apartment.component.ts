@@ -1,8 +1,9 @@
 import {Component,EventEmitter,HostListener,OnInit,Output,signal} from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
 import {FormsModule} from '@angular/forms';
 import {ResidentService,type FamilyMember,type ResidentApartment,type ApartmentMaintenanceRecord} from './resident.service';
 
-@Component({selector:'app-resident-apartment',standalone:true,imports:[FormsModule],templateUrl:'./resident-apartment.component.html',styleUrl:'./resident.component.css'})
+@Component({selector:'app-resident-apartment',standalone:true,imports: [BrandComponent, FormsModule],templateUrl:'./resident-apartment.component.html',styleUrl:'./resident.component.css'})
 export class ResidentApartmentComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   apartments=signal<ResidentApartment[]>([]);family=signal<FamilyMember[]>([]);maintenance=signal<ApartmentMaintenanceRecord[]>([]);

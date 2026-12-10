@@ -1,4 +1,4 @@
-<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Residente</span></div></header>
+<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><app-brand tone="dark" [size]="30" /><span>Residente</span></div></header>
   <section class="resident-hero"><div><p>ACCESO Y ENTREGAS</p><h1>Visitas y correspondencia</h1><span>Gestiona las solicitudes de ingreso y consulta los paquetes de tu apartamento.</span></div><div class="hero-symbol">⌂</div></section>
   <section class="resident-content access-content">
     @if(error()){<p class="message error" role="alert">{{error()}}</p>}

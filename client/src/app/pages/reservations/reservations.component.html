@@ -2,20 +2,20 @@
   <header class="reservations-header">
     <div class="reservations-topbar">
       <button class="back-button" type="button" (click)="back.emit()">← Volver al inicio</button>
-      <a class="reservations-brand" href="/" aria-label="Gatherly, inicio"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"></a>
+      <a class="reservations-brand" href="/" aria-label="Gatherly, inicio"><app-brand tone="dark" [size]="30" /></a>
     </div>
     <section class="reservations-hero">
       <div><p class="eyebrow">ESPACIOS DE TU CONJUNTO</p><h1>Reservas</h1>
         <p>{{ isAdmin ? 'Administra los espacios comunes y responde las solicitudes.' : 'Elige un espacio y solicita el horario que necesitas.' }}</p></div>
-      <span class="hero-icon" aria-hidden="true">📅</span>
+      <span class="hero-icon" aria-hidden="true"><app-icon name="calendar" [strokeWidth]="1.75" /></span>
     </section>
   </header>
 
   @if (isAdmin) {
     <nav class="reservation-tabs" aria-label="Gestión de reservas">
-      <button type="button" [class.selected]="adminTab() === 'spaces'" (click)="adminTab.set('spaces')">🏢 Espacios</button>
-      <button type="button" [class.selected]="adminTab() === 'requests'" (click)="adminTab.set('requests')">📋 Solicitudes <small>{{ pendingCount }}</small></button>
-      <button type="button" [class.selected]="adminTab() === 'community'" (click)="openCommunityBookingTab()">📣 Reserva comunitaria</button>
+      <button type="button" [class.selected]="adminTab() === 'spaces'" (click)="adminTab.set('spaces')"><app-icon name="building" /> Espacios</button>
+      <button type="button" [class.selected]="adminTab() === 'requests'" (click)="adminTab.set('requests')"><app-icon name="clipboard" /> Solicitudes <small>{{ pendingCount }}</small></button>
+      <button type="button" [class.selected]="adminTab() === 'community'" (click)="openCommunityBookingTab()"><app-icon name="megaphone" /> Reserva comunitaria</button>
     </nav>
   }
 

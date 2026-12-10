@@ -1,4 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 import type { GatherlyProfile } from '../../auth.service';
 
 interface PorterAction {
@@ -10,7 +12,7 @@ interface PorterAction {
 
 @Component({
   selector: 'app-porter-home',
-  standalone: true,
+  standalone:true,imports:[BrandComponent, IconComponent],
   templateUrl: './porter-home.component.html',
   styleUrl: './porter-home.component.css',
 })

@@ -1,8 +1,9 @@
 import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
 import {FormsModule} from '@angular/forms';
 import {VisitsService,type VisitHistoryRecord} from '../visits/visits.service';
 
-@Component({selector:'app-visit-history',standalone:true,imports:[FormsModule],templateUrl:'./visit-history.component.html',styleUrl:'./visit-history.component.css'})
+@Component({selector:'app-visit-history',standalone:true,imports: [BrandComponent, FormsModule],templateUrl:'./visit-history.component.html',styleUrl:'./visit-history.component.css'})
 export class VisitHistoryComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   records=signal<VisitHistoryRecord[]>([]);loading=signal(true);error=signal('');

@@ -1,10 +1,11 @@
 import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
 import {FormsModule} from '@angular/forms';
 import type {GatherlyProfile} from '../../auth.service';
 import {CorrespondenceService,type CorrespondenceDestination,type CorrespondenceItem,type CorrespondenceReceipt} from './correspondence.service';
 import {SignaturePadComponent} from './signature-pad.component';
 
-@Component({selector:'app-correspondence',standalone:true,imports:[FormsModule,SignaturePadComponent],templateUrl:'./correspondence.component.html',styleUrl:'./correspondence.component.css'})
+@Component({selector:'app-correspondence',standalone:true,imports: [BrandComponent, FormsModule,SignaturePadComponent],templateUrl:'./correspondence.component.html',styleUrl:'./correspondence.component.css'})
 export class CorrespondenceComponent implements OnInit{
   @Input({required:true}) profile!:GatherlyProfile;
   @Output() back=new EventEmitter<void>();

@@ -1,8 +1,9 @@
 import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
 import {FormsModule} from '@angular/forms';
 import {ResidentService,type PendingVisit} from './resident.service';
 
-@Component({selector:'app-resident-visits',standalone:true,imports:[FormsModule],templateUrl:'./resident-visits.component.html',styleUrl:'./resident.component.css'})
+@Component({selector:'app-resident-visits',standalone:true,imports: [BrandComponent, FormsModule],templateUrl:'./resident-visits.component.html',styleUrl:'./resident.component.css'})
 export class ResidentVisitsComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   requests=signal<PendingVisit[]>([]);loading=signal(true);saving=signal(false);error=signal('');notice=signal('');

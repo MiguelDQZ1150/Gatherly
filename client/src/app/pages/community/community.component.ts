@@ -1,4 +1,5 @@
 import { Component, Input, OnDestroy, OnInit, computed, inject, output, signal } from '@angular/core';
+import { BrandComponent } from '../../shared/brand/brand.component';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
 import { type Announcement, type AnnouncementInput, type CommunityPost, type CommunityReaction, type CommunityTower, CommunityService } from './community.service';
@@ -8,7 +9,7 @@ interface SelectedPhoto { id: string; name: string; previewUrl: string; dataUrl:
 @Component({
   selector: 'app-community',
   standalone: true,
-  imports: [FormsModule],
+  imports: [BrandComponent, FormsModule],
   templateUrl: './community.component.html',
   styleUrl: './community.component.css',
 })
