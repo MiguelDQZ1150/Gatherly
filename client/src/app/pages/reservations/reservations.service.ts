@@ -15,7 +15,7 @@ export interface ReservationRequest {
   espacio: string; apartamento: string | null; solicitante: string;
   propia: boolean; inicia_en: string; termina_en: string; asistentes: number | null; solicitada_en: string;
   estado: 'solicitada' | 'aprobada' | 'rechazada' | 'cancelada' | 'finalizada'; decision: 'aprobada' | 'rechazada' | null;
-  motivo_decision: string | null;
+  motivo_decision: string | null; motivo_cancelacion?: string | null; cancelada_en?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -55,6 +55,9 @@ export class ReservationsService {
   }
   createCommunityBooking(input: { espacioId: string; iniciaEn: string; terminaEn: string; asistentes: number | null; motivo: string }) {
     return this.request<{ id: string; estado: ReservationRequest['estado']; alcance: 'comunidad' }>('/community-bookings', 'POST', input);
+  }
+  cancelRequest(id: string, motivo: string) {
+    return this.request<{ id: string; estado: ReservationRequest['estado'] }>(`/requests/${id}/cancel`, 'PUT', { motivo });
   }
   decideRequest(id: string, decision: 'aprobada' | 'rechazada', motivo: string | null) {
     return this.request<{ id: string; estado: ReservationRequest['estado']; motivo_decision: string | null }>(

@@ -51,6 +51,12 @@ export class MaintenanceService {
   addLog(id: string, log: { tipo: MaintenanceLog['tipo']; descripcion: string; materiales: string|null; fotos: string[] }) {
     return this.request<{ id: string; registrada_en: string }>(`/assignments/${id}/log`, 'POST', log);
   }
+  closeWithoutMaintenance(id: string, observaciones: string) {
+    return this.request<{ id: string; estado: string }>(`/tasks/${id}/close`, 'POST', { observaciones });
+  }
+  reassign(id: string, input: { tecnicoId: string; programadaEn: string|null; motivo: string }) {
+    return this.request<{ id: string }>(`/tasks/${id}/assignment`, 'PUT', input);
+  }
   submitForReview(id: string, resumen: string) {
     return this.request<{ enviado: boolean }>(`/assignments/${id}/submit`, 'POST', { resumen });
   }

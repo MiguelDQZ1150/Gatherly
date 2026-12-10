@@ -19,3 +19,25 @@ export async function apartamentoConResidente(): Promise<{ apartamentoId: string
     where not exists (select 1 from public.ocupaciones where apartamento_id=$1 and vigencia @> current_date)`, [apartamentoId, residente, admin]);
   return { apartamentoId, residenteId: residente, adminId: admin };
 }
+
+/** Reporte de mantenimiento creado directamente en la base (sin fotos en Storage). */
+export async function novedadReportada(descripcion: string): Promise<string> {
+  await database.query("insert into public.categorias_novedad(nombre) values('Mantenimiento general') on conflict(nombre) do nothing");
+  const { rows } = await database.query(`insert into public.novedades(reportada_por,categoria_id,descripcion,ubicacion,requiere_mantenimiento,estado)
+    select u.id,(select id from public.categorias_novedad where nombre='Mantenimiento general'),$1,'Zona común de pruebas',true,'reportada'
+    from public.usuarios u where u.correo='residente@gatherly.test' returning id::text`, [descripcion]);
+  return rows[0].id;
+}
+
+/** Segunda cuenta de mantenimiento, sin acceso a Auth, solo para reasignaciones. */
+export async function segundoTecnico(): Promise<string> {
+  const { rows } = await database.query(`insert into public.usuarios(nombre,correo,contrasena_hash,rol,activo)
+    values('Técnico de pruebas','tecnico2@gatherly.test','sin-acceso','mantenimiento',true)
+    on conflict (lower(correo)) do update set activo=true returning id::text`);
+  return rows[0].id;
+}
+
+export async function idDe(correo: string): Promise<string> {
+  const { rows } = await database.query('select id::text from public.usuarios where correo=$1', [correo]);
+  return rows[0].id;
+}

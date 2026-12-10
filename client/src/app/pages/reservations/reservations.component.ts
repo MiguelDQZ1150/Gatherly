@@ -234,6 +234,28 @@ export class ReservationsComponent implements OnInit {
     this.reasonDraft = '';
   }
 
+  // CU-039: cancelación con motivo, antes de que la reserva empiece.
+  cancellingId = signal<string | null>(null);
+  cancelDraft = '';
+  canCancel(item: ReservationRequest) {
+    return ['solicitada', 'aprobada'].includes(item.estado) && new Date(item.inicia_en).getTime() > Date.now()
+      && (this.isAdmin || item.propia);
+  }
+  startCancel(item: ReservationRequest) { this.cancellingId.set(item.id); this.cancelDraft = ''; }
+  stopCancel() { this.cancellingId.set(null); this.cancelDraft = ''; }
+  async confirmCancel(item: ReservationRequest) {
+    if (this.saving() || this.cancelDraft.trim().length < 2) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.service.cancelRequest(item.id, this.cancelDraft.trim());
+      this.notice.set('Reserva cancelada.');
+      this.stopCancel();
+      await this.refreshRequests();
+    } catch (error) { this.error.set(this.errorText(error)); }
+    finally { this.saving.set(false); }
+  }
+
   cancelReject() { this.rejectingId.set(null); this.reasonDraft = ''; }
 
   async decide(item: ReservationRequest, decision: 'aprobada' | 'rechazada') {

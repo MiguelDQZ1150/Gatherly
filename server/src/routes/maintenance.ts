@@ -292,4 +292,62 @@ maintenance.post('/assignments/:id/review', async (req, res) => {
   res.json({ decision: input.decision });
 });
 
+// CU-026: administración cierra un reporte que no requiere intervención técnica.
+maintenance.post('/tasks/:id/close', async (req, res) => {
+  const profile = res.locals.profile as Profile;
+  requireRole(profile, 'administrador');
+  const noveltyId = idSchema.parse(req.params.id);
+  const { observaciones } = z.object({ observaciones: z.string().trim().min(5).max(1200) }).parse(req.body);
+  await withProfile(profile, async db => {
+    const novelty = await db.query('select estado::text,reportada_por::text from public.novedades where id=$1 for update', [noveltyId]);
+    if (!novelty.rowCount) throw new Problem(404, 'No se encontró el reporte.');
+    if (novelty.rows[0].estado !== 'reportada') throw new Problem(409, 'Solo se cierran sin mantenimiento los reportes que aún no se han asignado.');
+    await db.query("update public.novedades set estado='cerrada' where id=$1", [noveltyId]);
+    await addHistory(db, noveltyId, profile.id, 'reportada', 'cerrada', `Cerrado sin mantenimiento: ${observaciones}`);
+    await db.query("insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id) values($1,'novedad_cerrada',$2,$3)",
+      [novelty.rows[0].reportada_por, `Tu reporte se cerró sin intervención técnica: ${observaciones}`, noveltyId]);
+    await db.query("insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle) values($1,'novedades',$2,'cerrar_sin_mantenimiento',$3)", [profile.id, noveltyId, { observaciones }]);
+  });
+  res.json({ id: noveltyId, estado: 'cerrada' });
+});
+
+// CU-048: reasignar técnico o reprogramar sin crear una segunda asignación activa.
+// El técnico solo cambia si aún no registró avances (la bitácora queda ligada a quien la escribió).
+maintenance.put('/tasks/:id/assignment', async (req, res) => {
+  const profile = res.locals.profile as Profile;
+  requireRole(profile, 'administrador');
+  const noveltyId = idSchema.parse(req.params.id);
+  const input = z.object({ tecnicoId: idSchema, programadaEn: z.string().datetime().nullable(), motivo: z.string().trim().min(5).max(800) }).parse(req.body);
+  await withProfile(profile, async db => {
+    const current = await db.query(`select am.id::text,am.tecnico_id::text,n.estado::text,
+        exists(select 1 from public.bitacora_mantenimiento b where b.asignacion_id=am.id) as con_avances
+      from public.novedades n join public.intervenciones i on i.novedad_id=n.id
+      join public.asignaciones_mantenimiento am on am.intervencion_id=i.id
+      where n.id=$1 for update of am, n`, [noveltyId]);
+    const assignment = current.rows[0];
+    if (!assignment) throw new Problem(404, 'El reporte no tiene una asignación vigente.');
+    if (!['asignada', 'en_proceso', 'pendiente'].includes(assignment.estado)) throw new Problem(409, 'Solo se reasignan trabajos por iniciar o en ejecución.');
+    const changesTechnician = assignment.tecnico_id !== input.tecnicoId;
+    if (changesTechnician && assignment.con_avances) throw new Problem(409, 'El técnico ya registró avances: solo se puede reprogramar la fecha.');
+    if (changesTechnician) {
+      const technician = await db.query("select id from public.usuarios where id=$1 and activo and rol='mantenimiento'", [input.tecnicoId]);
+      if (!technician.rowCount) throw new Problem(404, 'Selecciona una cuenta activa de mantenimiento.');
+    }
+    await db.query('update public.asignaciones_mantenimiento set tecnico_id=$2,programada_en=$3,motivo=$4 where id=$1',
+      [assignment.id, input.tecnicoId, input.programadaEn, input.motivo]);
+    await addHistory(db, noveltyId, profile.id, assignment.estado, assignment.estado,
+      `${changesTechnician ? 'Trabajo reasignado' : 'Trabajo reprogramado'}: ${input.motivo}`);
+    const recipients = changesTechnician ? [input.tecnicoId, assignment.tecnico_id] : [input.tecnicoId];
+    for (const recipient of recipients) {
+      const message = recipient === assignment.tecnico_id && changesTechnician
+        ? `Un trabajo que tenías asignado pasó a otro técnico: ${input.motivo}`
+        : changesTechnician ? 'Se te asignó un trabajo de mantenimiento.' : `Se reprogramó un trabajo asignado: ${input.motivo}`;
+      await db.query("insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id) values($1,'mantenimiento_reasignado',$2,$3)", [recipient, message, noveltyId]);
+    }
+    await db.query("insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle) values($1,'novedades',$2,$3,$4)",
+      [profile.id, noveltyId, changesTechnician ? 'reasignar_mantenimiento' : 'reprogramar_mantenimiento', { tecnicoAnterior: assignment.tecnico_id, tecnicoId: input.tecnicoId, programadaEn: input.programadaEn, motivo: input.motivo }]);
+  });
+  res.json({ id: noveltyId });
+});
+
 maintenance.use(moduleErrors({ module: 'mantenimiento', validation: 'Revisa los datos del mantenimiento.', fallback: [500, 'No se pudo completar la operación de mantenimiento.'] }));

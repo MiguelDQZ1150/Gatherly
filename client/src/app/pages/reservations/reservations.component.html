@@ -94,6 +94,7 @@
                 <p class="request-person">@if (item.alcance === 'comunidad') { Administración · Reserva para toda la comunidad } @else { {{ item.solicitante }} · {{ item.apartamento }} }@if (item.asistentes) { · {{ item.asistentes }} asistentes }</p>
                 @if (item.motivo_reserva) { <p class="decision-reason"><strong>Actividad:</strong> {{ item.motivo_reserva }}</p> }
                 @if (item.motivo_decision) { <p class="decision-reason"><strong>Motivo:</strong> {{ item.motivo_decision }}</p> }
+                @if (item.motivo_cancelacion) { <p class="decision-reason"><strong>Cancelación:</strong> {{ item.motivo_cancelacion }}</p> }
               </div></div>
               @if (item.estado === 'solicitada') {
                 @if (rejectingId() === item.id) {
@@ -101,6 +102,14 @@
                     <div><button class="secondary-button" type="button" (click)="cancelReject()">Cancelar</button><button class="reject-button" type="submit" [disabled]="saving() || !reasonDraft.trim()">{{ saving() ? 'Enviando…' : 'Confirmar rechazo' }}</button></div></form>
                 } @else {
                   <div class="request-actions"><button class="approve-button" type="button" [disabled]="saving()" (click)="decide(item, 'aprobada')">✓ Aprobar</button><button class="reject-button" type="button" [disabled]="saving()" (click)="startReject(item)">Rechazar</button></div>
+                }
+              }
+              @if (canCancel(item)) {
+                @if (cancellingId() === item.id) {
+                  <form class="reject-form" (ngSubmit)="confirmCancel(item)"><label [for]="'cancel-reason-' + item.id">Motivo de la cancelación</label><textarea [id]="'cancel-reason-' + item.id" name="cancelMotivo" [(ngModel)]="cancelDraft" maxlength="500" rows="2" required placeholder="Por qué se cancela la reserva"></textarea>
+                    <div><button class="secondary-button" type="button" (click)="stopCancel()">Volver</button><button class="reject-button" type="submit" [disabled]="saving() || cancelDraft.trim().length < 2">{{ saving() ? 'Cancelando…' : 'Confirmar cancelación' }}</button></div></form>
+                } @else if (item.estado !== 'solicitada' || !isAdmin) {
+                  <div class="request-actions"><button class="secondary-button" type="button" [disabled]="saving()" (click)="startCancel(item)">Cancelar reserva</button></div>
                 }
               }
             </article>
@@ -150,7 +159,16 @@
               <p class="request-person">@if (item.alcance === 'comunidad') { Reserva de la administración · Comunidad } @else { {{ item.apartamento }} }@if (item.asistentes) { · {{ item.asistentes }} asistentes }</p>
               @if (item.motivo_reserva) { <p class="decision-reason"><strong>Actividad:</strong> {{ item.motivo_reserva }}</p> }
               @if (item.motivo_decision) { <p class="decision-reason"><strong>Motivo:</strong> {{ item.motivo_decision }}</p> }
-            </div></div></article>
+              @if (item.motivo_cancelacion) { <p class="decision-reason"><strong>Cancelación:</strong> {{ item.motivo_cancelacion }}</p> }
+            </div></div>
+              @if (canCancel(item)) {
+                @if (cancellingId() === item.id) {
+                  <form class="reject-form" (ngSubmit)="confirmCancel(item)"><label [for]="'cancel-reason-' + item.id">Motivo de la cancelación</label><textarea [id]="'cancel-reason-' + item.id" name="cancelMotivo" [(ngModel)]="cancelDraft" maxlength="500" rows="2" required placeholder="Por qué se cancela la reserva"></textarea>
+                    <div><button class="secondary-button" type="button" (click)="stopCancel()">Volver</button><button class="reject-button" type="submit" [disabled]="saving() || cancelDraft.trim().length < 2">{{ saving() ? 'Cancelando…' : 'Confirmar cancelación' }}</button></div></form>
+                } @else if (item.estado !== 'solicitada' || !isAdmin) {
+                  <div class="request-actions"><button class="secondary-button" type="button" [disabled]="saving()" (click)="startCancel(item)">Cancelar reserva</button></div>
+                }
+              }</article>
           }
         </div>
       } @else { <div class="empty-state compact-empty"><span>🗓️</span><h3>Todavía no has solicitado un espacio</h3><p>Tus solicitudes y su estado aparecerán aquí.</p></div> }

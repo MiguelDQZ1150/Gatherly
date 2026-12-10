@@ -33,7 +33,7 @@ export class MaintenanceComponent implements OnInit {
   readonly logPhotos = signal<string[]>([]);
   readonly logTaskId = signal<string|null>(null);
   readonly actionTaskId = signal<string|null>(null);
-  readonly actionMode = signal<'submit'|'approve'|'return'|'assign'|null>(null);
+  readonly actionMode = signal<'submit'|'approve'|'return'|'assign'|'close'|'reassign'|null>(null);
   readonly actionNotes = signal('');
   assignmentDraft = { tecnicoId: '', programadaEn: '' };
   readonly isAdmin = computed(() => this.currentProfile()?.role === 'administrador');
@@ -212,12 +212,19 @@ export class MaintenanceComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
-  openAction(task: MaintenanceTask, mode: 'submit'|'approve'|'return'|'assign') {
+  openAction(task: MaintenanceTask, mode: 'submit'|'approve'|'return'|'assign'|'close'|'reassign') {
     this.actionTaskId.set(task.asignacion_id ?? task.novedad_id);
     this.actionMode.set(mode);
     this.actionNotes.set('');
-    this.assignmentDraft = { tecnicoId: this.lookups().tecnicos[0]?.id ?? '', programadaEn: '' };
+    this.assignmentDraft = mode === 'reassign'
+      ? { tecnicoId: task.tecnico_id ?? '', programadaEn: task.programada_en ? this.toLocalInput(task.programada_en) : '' }
+      : { tecnicoId: this.lookups().tecnicos[0]?.id ?? '', programadaEn: '' };
     this.error.set('');
+  }
+
+  private toLocalInput(value: string) {
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   }
 
   closeAction() { if (!this.saving()) { this.actionTaskId.set(null); this.actionMode.set(null); } }
@@ -237,16 +244,20 @@ export class MaintenanceComponent implements OnInit {
   async confirmAction() {
     const task = this.currentActionTask();
     const mode = this.actionMode();
-    if (!task || !mode || (mode !== 'assign' && !task.asignacion_id) || this.saving()) return;
+    if (!task || !mode || (!['assign','close'].includes(mode) && !task.asignacion_id) || this.saving()) return;
     this.saving.set(true); this.error.set('');
     try {
       if (mode === 'assign') {
         const scheduled = this.assignmentDraft.programadaEn ? new Date(this.assignmentDraft.programadaEn).toISOString() : null;
         await this.service.assignReport(task.novedad_id, { tecnicoId: this.assignmentDraft.tecnicoId, programadaEn: scheduled });
+      } else if (mode === 'close') await this.service.closeWithoutMaintenance(task.novedad_id, this.actionNotes().trim());
+      else if (mode === 'reassign') {
+        const scheduled = this.assignmentDraft.programadaEn ? new Date(this.assignmentDraft.programadaEn).toISOString() : null;
+        await this.service.reassign(task.novedad_id, { tecnicoId: this.assignmentDraft.tecnicoId, programadaEn: scheduled, motivo: this.actionNotes().trim() });
       } else if (mode === 'submit') await this.service.submitForReview(task.asignacion_id!, this.actionNotes().trim());
       else await this.service.review(task.asignacion_id!, mode === 'approve' ? 'aprobar' : 'devolver', this.actionNotes().trim());
       this.actionTaskId.set(null); this.actionMode.set(null);
-      this.notice.set(mode === 'assign' ? 'Reporte asignado al personal de mantenimiento.' : mode === 'approve' ? 'Trabajo verificado y cerrado.' : mode === 'return' ? 'Trabajo devuelto al técnico para ajustes.' : 'Trabajo enviado a verificación.');
+      this.notice.set(mode === 'close' ? 'Reporte cerrado sin intervención técnica; se avisó a quien lo reportó.' : mode === 'reassign' ? 'Asignación actualizada; se avisó al personal de mantenimiento.' : mode === 'assign' ? 'Reporte asignado al personal de mantenimiento.' : mode === 'approve' ? 'Trabajo verificado y cerrado.' : mode === 'return' ? 'Trabajo devuelto al técnico para ajustes.' : 'Trabajo enviado a verificación.');
       await this.load();
     } catch (error) { this.error.set(error instanceof Error ? error.message : 'No se pudo actualizar el estado del trabajo.'); }
     finally { this.saving.set(false); }
