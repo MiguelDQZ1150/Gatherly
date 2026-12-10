@@ -1,132 +1,120 @@
-<main class="housing">
-  <header><div class="heading association-page-heading">
-    <button type="button" class="back" (click)="back.emit()">← Volver a Viviendas</button>
-    <div class="association-title-row">
-      <div><h1>Asociar residentes</h1><p class="association-intro">Administra qué residente ocupa cada apartamento del conjunto.</p></div>
-      <button type="button" class="association-main-action" (click)="openAssociationModal()" [disabled]="loading() || residentsFailed">＋ Asociar residente</button>
-    </div>
-  </div></header>
+<main class="page-shell">
+  <app-page-header eyebrow="Viviendas" title="Asociar residentes" description="Administra qué residente ocupa cada apartamento del conjunto." icon="link" role="administrador" backLabel="Volver a Viviendas" (back)="back.emit()">
+    <button headerActions class="btn btn--light" type="button" (click)="openAssociationModal()" [disabled]="loading() || residentsFailed"><app-icon name="plus" /> Asociar residente</button>
+  </app-page-header>
 
-  <div class="association-workspace">
-    <section class="panel association-directory" aria-labelledby="association-list-title">
-      <div class="association-list-heading">
-        <div><p class="association-kicker">GESTIÓN RESIDENCIAL</p><h2 id="association-list-title">Residentes por apartamento</h2><p>Consulta las vinculaciones vigentes y los apartamentos disponibles.</p></div>
-      </div>
-      @if (loading()) { <p role="status">Cargando viviendas y residentes…</p> }
-      @else if (error()) { <p class="association-error" role="alert">{{ error() }}</p><button type="button" class="secondary" (click)="load()">Reintentar</button> }
-      @else if (!towers().length) { <div class="association-empty"><strong>No hay torres registradas</strong><span>Crea las viviendas desde Importación manual o masiva para comenzar.</span></div> }
+  <div class="page-body">
+    @if (notice()) { <app-alert tone="success">{{ notice() }}</app-alert> }
+    @if (associationsFailed) { <app-alert tone="danger">No se pudieron consultar las vinculaciones existentes.</app-alert> }
+    @if (residentsFailed) { <app-alert tone="danger">No se pudieron cargar las cuentas de residentes. Revisa tu sesión de administrador.</app-alert> }
+
+    <app-panel eyebrow="Gestión residencial" title="Residentes por apartamento" description="Consulta las vinculaciones vigentes y los apartamentos disponibles. Solo el administrador puede gestionarlas." [flush]="true">
+      @if (loading()) { <app-loading>Cargando viviendas y residentes…</app-loading> }
+      @else if (error()) { <div class="panel-pad"><app-alert tone="danger">{{ error() }} <button alertAction class="btn btn--secondary btn--sm" type="button" (click)="load()">Reintentar</button></app-alert></div> }
+      @else if (!towers().length) { <div class="panel-pad"><app-empty-state icon="building" title="No hay torres registradas">Crea las viviendas desde Importación manual o masiva para comenzar.</app-empty-state></div> }
       @else {
-        @if (notice()) { <p class="association-notice" role="status">{{ notice() }}</p> }
-        @if (associationsFailed) { <p class="association-error" role="alert">No se pudieron consultar las vinculaciones existentes.</p> }
-        @if (residentsFailed) { <p class="association-error" role="alert">No se pudieron cargar las cuentas de residentes. Revisa tu sesión de administrador.</p> }
-        <div class="association-controls">
-          <label>Torre
-            <select [ngModel]="selectedId()" (ngModelChange)="selectTower($event)" [disabled]="loadingApartments()">
-              @for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option> }
-            </select>
-          </label>
-          <label>Buscar en esta torre
-            <input type="search" placeholder="Apartamento, residente o identificación" [ngModel]="search()" (ngModelChange)="setSearch($event)">
-          </label>
+        <div class="panel-pad">
+          <div class="toolbar">
+            <label appField label="Torre"><select [ngModel]="selectedId()" (ngModelChange)="selectTower($event)" [disabled]="loadingApartments()">@for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option> }</select></label>
+            <app-search-field class="toolbar__grow" [value]="search()" (valueChange)="setSearch($event)" placeholder="Apartamento, residente o identificación" />
+          </div>
         </div>
-
-        @if (loadingApartments()) { <p class="association-loading" role="status">Cargando apartamentos…</p> }
-        @else {
-          <div class="table-scroll association-table-wrap">
-            <table class="association-table">
-              <thead><tr><th scope="col">Apartamento</th><th scope="col">Residente asignado</th><th scope="col">Identificación</th><th scope="col">Contacto</th><th scope="col">Vínculo</th><th scope="col">Estado</th></tr></thead>
+        @if (loadingApartments()) { <app-loading>Cargando apartamentos…</app-loading> }
+        @else if (!paginatedApartments().length) {
+          <div class="panel-pad"><app-empty-state icon="home" [title]="apartments().length ? 'Sin coincidencias' : 'Sin apartamentos'">{{ apartments().length ? 'No hay coincidencias para la búsqueda.' : 'Esta torre todavía no tiene apartamentos.' }}</app-empty-state></div>
+        } @else {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th scope="col">Apartamento</th><th scope="col">Residente asignado</th><th scope="col">Identificación</th><th scope="col">Contacto</th><th scope="col">Vínculo</th><th scope="col">Estado</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
               <tbody>
                 @for (apartment of paginatedApartments(); track apartment.id) {
                   <tr>
-                    <th scope="row"><strong>{{ selected() ? towerLabel(selected()!) : '—' }}</strong><small>Apartamento {{ apartment.codigo }} · Piso {{ apartment.piso ?? '—' }}</small></th>
+                    <th scope="row" data-label="Apartamento"><strong>{{ apartment.codigo }}</strong><small class="block muted">{{ selected() ? towerLabel(selected()!) : '—' }} · Piso {{ apartment.piso ?? '—' }}</small></th>
                     @if (linkedResident(apartment.id); as resident) {
-                      <td><div class="table-resident"><span class="resident-dot">{{ resident.nombre.slice(0,1).toUpperCase() }}</span><strong>{{ resident.nombre }}</strong></div></td>
-                      <td>{{ identificationLabel(resident.tipo_identificacion) }} {{ resident.numero_identificacion || 'Sin registrar' }}</td>
-                      <td><span>{{ resident.telefono || 'Sin teléfono' }}</span><small>{{ resident.correo }}</small></td>
-                      <td><span class="relationship-pill">{{ relationshipLabel(resident.relacion) }}</span></td>
-                      <td><span class="association-status assigned"><i></i>Asignado</span></td>
+                      <td data-label="Residente"><span class="person"><app-avatar [name]="resident.nombre" [size]="30" tone="soft" /><strong>{{ resident.nombre }}</strong></span></td>
+                      <td data-label="Identificación">{{ identificationLabel(resident.tipo_identificacion) }} {{ resident.numero_identificacion || 'Sin registrar' }}</td>
+                      <td data-label="Contacto">{{ resident.telefono || 'Sin teléfono' }}<small class="block muted">{{ resident.correo }}</small></td>
+                      <td data-label="Vínculo"><app-status-badge tone="info">{{ relationshipLabel(resident.relacion) }}</app-status-badge></td>
+                      <td data-label="Estado"><app-status-badge tone="success">Asignado</app-status-badge></td>
+                      <td data-label="Acciones"><div class="cell-actions"><button type="button" class="btn btn--secondary btn--sm" (click)="openHistory(apartment)">Historial</button><button type="button" class="btn btn--danger btn--sm" (click)="openEnd(apartment)">Finalizar</button></div></td>
                     } @else {
-                      <td colspan="4"><span class="unlinked-resident">Este apartamento aún no tiene residente asociado.</span></td>
-                      <td><span class="association-status available"><i></i>Disponible</span></td>
+                      <td data-label="Residente" colspan="4"><span class="muted">Este apartamento aún no tiene residente asociado.</span></td>
+                      <td data-label="Estado"><app-status-badge tone="neutral">Disponible</app-status-badge></td>
+                      <td data-label="Acciones"><div class="cell-actions"><button type="button" class="btn btn--secondary btn--sm" (click)="openHistory(apartment)">Historial</button></div></td>
                     }
                   </tr>
-                } @empty { <tr><td class="association-no-results" colspan="6">{{ apartments().length ? 'No hay coincidencias para la búsqueda.' : 'Esta torre todavía no tiene apartamentos.' }}</td></tr> }
+                }
               </tbody>
             </table>
           </div>
-          <div class="association-table-footer">
-            <p class="association-table-footnote">Mostrando {{ pageStart() }}–{{ pageEnd() }} de {{ visibleApartments().length }} apartamentos · {{ selected() ? towerLabel(selected()!) : 'esta torre' }}</p>
-            <nav class="association-pagination" aria-label="Paginación de apartamentos">
-              <button type="button" (click)="goToPage(currentPage()-1)" [disabled]="currentPage()===1">Anterior</button>
-              <span>Página <strong>{{ currentPage() }}</strong> de {{ totalPages() }}</span>
-              <button type="button" (click)="goToPage(currentPage()+1)" [disabled]="currentPage()===totalPages()">Siguiente</button>
-            </nav>
-          </div>
-          <p class="association-table-permission">Solo el administrador puede gestionar estas vinculaciones.</p>
         }
+        <app-pagination [page]="currentPage()" [pageSize]="pageSize" [total]="visibleApartments().length" (pageChange)="goToPage($event)" />
       }
-    </section>
+    </app-panel>
   </div>
 
   @if (modalOpen()) {
-    <div class="association-modal-backdrop" (pointerdown)="backdropPointerDown($event)" (pointerup)="backdropPointerUp($event)" (pointercancel)="cancelBackdropPointer()">
-      <section class="association-modal association-modal-enterprise" role="dialog" aria-modal="true" aria-labelledby="association-modal-title" (click)="$event.stopPropagation()">
-        <header class="association-modal-heading">
-          <div><p>VINCULACIÓN RESIDENCIAL</p><h2 id="association-modal-title">Asociar residente</h2><span>Busca la cuenta y selecciona la vivienda correspondiente.</span></div>
-          <button type="button" class="association-modal-close" aria-label="Cerrar" (click)="closeAssociationModal()" [disabled]="saving()">×</button>
-        </header>
-        <form class="association-modal-form association-search-form" (ngSubmit)="saveLink()">
-          <div class="association-location-fields">
-            <label>Torre o bloque
-              <select name="tower" [ngModel]="modalTowerId()" (ngModelChange)="changeModalTower($event)" [disabled]="saving() || modalLoading()">
-                @for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option> }
-              </select>
-            </label>
-            <label>Apartamento
-              <select name="apartment" [ngModel]="modalApartmentId()" (ngModelChange)="modalApartmentId.set($event)" required [disabled]="saving() || modalLoading() || !availableModalApartments().length">
-                <option [ngValue]="null" disabled>Seleccionar apartamento</option>
-                @for (apartment of availableModalApartments(); track apartment.id) { <option [ngValue]="apartment.id">{{ apartment.codigo }} · Piso {{ apartment.piso ?? 'sin registrar' }}</option> }
-              </select>
-            </label>
+    <app-modal eyebrow="Vinculación residencial" title="Asociar residente" description="Busca la cuenta y selecciona la vivienda correspondiente." size="lg" [closeDisabled]="saving()" (close)="closeAssociationModal()">
+      <form class="form-stack" (ngSubmit)="saveLink()">
+        <div class="form-grid">
+          <label appField label="Torre o bloque"><select name="tower" [ngModel]="modalTowerId()" (ngModelChange)="changeModalTower($event)" [disabled]="saving() || modalLoading()">@for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option> }</select></label>
+          <label appField label="Apartamento"><select name="apartment" [ngModel]="modalApartmentId()" (ngModelChange)="modalApartmentId.set($event)" required [disabled]="saving() || modalLoading() || !availableModalApartments().length"><option [ngValue]="null" disabled>Seleccionar apartamento</option>@for (apartment of availableModalApartments(); track apartment.id) { <option [ngValue]="apartment.id">{{ apartment.codigo }} · Piso {{ apartment.piso ?? 'sin registrar' }}</option> }</select></label>
+        </div>
+        @if (modalLoading()) { <app-loading>Buscando apartamentos disponibles…</app-loading> }
+        @else if (!modalError() && !availableModalApartments().length) { <app-alert tone="warning">No hay apartamentos disponibles en esta torre. Cambia de torre o revisa la tabla de vinculaciones.</app-alert> }
+        @if (modalError()) { <app-alert tone="danger">{{ modalError() }}</app-alert> }
+
+        <app-search-field [value]="residentSearch()" (valueChange)="residentSearch.set($event)" label="Buscar residente" placeholder="Nombre o número de identificación" />
+
+        @if (residentsFailed) { <app-alert tone="danger">No se pudieron consultar los residentes.</app-alert> }
+        @else if (!residents().length) { <app-empty-state icon="users" title="Sin residentes">No hay cuentas activas con el rol Residente. Créala primero en Administración → Usuarios.</app-empty-state> }
+        @else if (!filteredResidents().length) { <app-empty-state icon="search" title="Sin resultados">No encontramos residentes con ese nombre o identificación.</app-empty-state> }
+        @else {
+          <div class="results" role="radiogroup" aria-label="Resultados de residentes">
+            @for (resident of filteredResidents().slice(0, 8); track resident.id) {
+              <button type="button" class="result" role="radio" [attr.aria-checked]="residentId() === resident.id" [class.is-selected]="residentId() === resident.id" [disabled]="saving() || !resident.perfil_completo" (click)="chooseResident(resident)">
+                <app-avatar [name]="resident.nombre" [size]="34" [tone]="residentId() === resident.id ? 'solid' : 'soft'" />
+                <span class="result__main"><strong>{{ resident.nombre }}</strong><small>{{ identificationLabel(resident.tipo_identificacion) }} {{ resident.numero_identificacion || 'Falta identificación' }} · {{ resident.telefono || 'Falta teléfono' }} · {{ resident.correo }}</small></span>
+                @if (residentId() === resident.id) { <app-icon name="circle-check" class="result__check" /> }
+                @else if (!resident.perfil_completo) { <app-status-badge tone="warning">Completar datos</app-status-badge> }
+              </button>
+            }
           </div>
-          @if (modalLoading()) { <p class="association-loading" role="status">Buscando apartamentos disponibles…</p> }
-          @else if (!modalError() && !availableModalApartments().length) { <p class="association-form-hint">No hay apartamentos disponibles en esta torre. Cambia de torre o revisa la tabla de vinculaciones.</p> }
-          @if (modalError()) { <p class="association-error" role="alert">{{ modalError() }}</p> }
+          @if (!selectableResidents().length) { <p class="footnote">Completa identificación y teléfono en Administración → Usuarios para poder asociar al residente.</p> }
+          @else if (filteredResidents().length > 8) { <p class="footnote">Mostrando 8 de {{ filteredResidents().length }} resultados. Refina la búsqueda.</p> }
+        }
 
-          <div class="resident-search-block">
-            <label for="resident-search">Buscar residente</label>
-            <div class="resident-search-input"><span aria-hidden="true">⌕</span><input id="resident-search" name="residentSearch" type="search" [ngModel]="residentSearch()" (ngModelChange)="residentSearch.set($event)" placeholder="Nombre o número de identificación" [disabled]="residentsFailed || saving()"></div>
-            <p class="field-hint">Escribe el nombre completo o el número de identificación.</p>
-          </div>
+        <label appField label="Tipo de vínculo"><select name="relationship" [(ngModel)]="relationship" [disabled]="saving()"><option value="inquilino">Inquilino</option><option value="propietario">Propietario residente</option></select></label>
+        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeAssociationModal()" [disabled]="saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="saving() || !residentId() || !modalApartment()">{{ saving() ? 'Guardando vínculo…' : 'Confirmar asociación' }}</button></div>
+      </form>
+    </app-modal>
+  }
 
-          @if (residentsFailed) { <p class="association-error" role="alert">No se pudieron consultar los residentes.</p> }
-          @else if (!residents().length) { <div class="association-search-empty">No hay cuentas activas con el rol Residente. Créala primero en Administración → Usuarios.</div> }
-          @else if (!filteredResidents().length) { <div class="association-search-empty">No encontramos residentes con ese nombre o identificación.</div> }
-          @else {
-            <div class="resident-results" role="radiogroup" aria-label="Resultados de residentes">
-              @for (resident of filteredResidents().slice(0,8); track resident.id) {
-                <button type="button" class="resident-result" role="radio" [attr.aria-checked]="residentId()===resident.id" [class.selected]="residentId()===resident.id" [class.incomplete]="!resident.perfil_completo" [disabled]="saving() || !resident.perfil_completo" (click)="chooseResident(resident)">
-                  <span class="result-avatar">{{ resident.nombre.slice(0,1).toUpperCase() }}</span>
-                  <span class="result-main"><strong>{{ resident.nombre }}</strong><small>{{ identificationLabel(resident.tipo_identificacion) }} {{ resident.numero_identificacion || 'Falta identificación' }} · {{ resident.telefono || 'Falta teléfono' }}</small></span>
-                  <span class="result-email">{{ resident.correo }}</span>
-                  @if (residentId()===resident.id) { <span class="result-check">✓</span> }
-                  @else if (!resident.perfil_completo) { <span class="result-incomplete-label">Completar datos</span> }
-                </button>
-              }
-            </div>
-            @if (!selectableResidents().length) { <p class="association-form-hint">Completa identificación y teléfono en Administración → Usuarios para poder asociar al residente.</p> }
-            @else if (filteredResidents().length > 8) { <p class="field-hint">Mostrando 8 de {{ filteredResidents().length }} resultados. Refina la búsqueda.</p> }
-          }
+  @if (endingApartment(); as apartment) {
+    <app-modal eyebrow="Cambio de ocupante" title="Finalizar ocupación" [description]="'Apartamento ' + apartment.codigo + ' · ' + (linkedResident(apartment.id)?.nombre ?? '')" [closeDisabled]="saving()" (close)="closeEnd()">
+      <form class="form-stack" (ngSubmit)="confirmEnd()">
+        <p class="muted">La ocupación queda en el historial con la fecha de hoy y el apartamento queda disponible para un nuevo vínculo. Si se registró hoy por error, se elimina.</p>
+        <label appField label="Motivo"><textarea name="endReason" [(ngModel)]="endReason" required minlength="3" maxlength="500" rows="3" placeholder="Por ejemplo: terminó el contrato de arriendo"></textarea></label>
+        @if (linkedResident(apartment.id)?.relacion === 'propietario') { <label class="check"><input type="checkbox" name="endTitle" [(ngModel)]="endTitle" /> También deja de ser propietario (venta del apartamento)</label> }
+        @if (modalError()) { <app-alert tone="danger">{{ modalError() }}</app-alert> }
+        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeEnd()" [disabled]="saving()">Cancelar</button><button class="btn btn--danger" type="submit" [disabled]="saving() || endReason.trim().length < 3">{{ saving() ? 'Guardando…' : 'Finalizar ocupación' }}</button></div>
+      </form>
+    </app-modal>
+  }
 
-          @if (selectedResident(); as resident) {
-            <article class="association-selected-resident"><div><small>RESIDENTE SELECCIONADO</small><strong>{{ resident.nombre }}</strong></div><span>{{ identificationLabel(resident.tipo_identificacion) }} {{ resident.numero_identificacion }}</span><span>{{ resident.telefono }}</span><span>{{ resident.correo }}</span></article>
-          }
-          <label>Tipo de vínculo
-            <select name="relationship" [(ngModel)]="relationship" [disabled]="saving()"><option value="inquilino">Inquilino</option><option value="propietario">Propietario residente</option></select>
-          </label>
-          <footer class="association-modal-actions"><button type="button" class="association-cancel" (click)="closeAssociationModal()" [disabled]="saving()">Cancelar</button><button class="primary" type="submit" [disabled]="saving() || !residentId() || !modalApartment()">{{ saving() ? 'Guardando vínculo…' : 'Confirmar asociación' }}</button></footer>
-        </form>
-      </section>
-    </div>
+  @if (historyApartment(); as apartment) {
+    <app-modal eyebrow="Historial de ocupación" [title]="'Apartamento ' + apartment.codigo" description="Ocupantes y propietarios, del más reciente al más antiguo." (close)="closeHistory()">
+      @if (historyLoading()) { <app-loading>Cargando historial…</app-loading> }
+      @else if (modalError()) { <app-alert tone="danger">{{ modalError() }}</app-alert> }
+      @else if (!history().length) { <app-empty-state icon="history" title="Sin historial">Este apartamento no tiene vinculaciones registradas.</app-empty-state> }
+      @else {
+        @for (entry of history(); track $index) {
+          <app-list-item [avatar]="entry.nombre" [title]="entry.nombre" [subtitle]="formatDay(entry.desde) + ' – ' + (entry.vigente ? 'actualidad' : formatDay(entry.hasta)) + ' · registró ' + entry.registrada_por + (entry.finalizada_por ? ' · finalizó ' + entry.finalizada_por : '')" [meta]="entry.motivo_fin ? 'Motivo: ' + entry.motivo_fin : ''">
+            <app-status-badge itemEnd [tone]="entry.vigente ? 'success' : 'neutral'">{{ entry.registro === 'titularidad' ? 'Titular' : relationshipLabel($any(entry.relacion)) }}{{ entry.vigente ? ' · vigente' : '' }}</app-status-badge>
+          </app-list-item>
+        }
+      }
+      <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeHistory()">Cerrar</button></div>
+    </app-modal>
   }
 </main>

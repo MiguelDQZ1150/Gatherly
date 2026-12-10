@@ -1,11 +1,10 @@
-<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Residente</span></div></header>
-  <section class="resident-hero"><div><p>ACCESO Y ENTREGAS</p><h1>Visitas y correspondencia</h1><span>Gestiona las solicitudes de ingreso y consulta los paquetes de tu apartamento.</span></div><div class="hero-symbol">⌂</div></section>
-  <section class="resident-content access-content">
-    @if(error()){<p class="message error" role="alert">{{error()}}</p>}
-    <div class="access-card-grid">
-      <button class="access-card visits-access" type="button" (click)="visitsRequested.emit()"><span class="access-icon">↗</span><span class="access-card-copy"><small>CONTROL DE ACCESO</small><strong>Solicitudes de visitas</strong><span>Revisa y autoriza a las personas que desean ingresar.</span></span><span class="access-count">{{loading()?'…':pendingVisits()}}<small>pendientes</small></span><span class="access-arrow">→</span></button>
-      <button class="access-card correspondence-access" type="button" (click)="correspondenceRequested.emit()"><span class="access-icon">▣</span><span class="access-card-copy"><small>PAQUETES DE TU APARTAMENTO</small><strong>Correspondencia</strong><span>Consulta los paquetes recibidos y su estado de entrega.</span></span><span class="access-count">{{loading()?'…':pendingCorrespondence()}}<small>por recoger</small></span><span class="access-arrow">→</span></button>
+<main class="page-shell">
+  <app-page-header eyebrow="Acceso y entregas" title="Visitas y correspondencia" description="Gestiona las solicitudes de ingreso y consulta los paquetes de tu apartamento." icon="door" role="residente" (back)="back.emit()" />
+  <div class="page-body">
+    @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
+    <div class="grid-2">
+      <button appNavCard icon="id-card" kicker="Control de acceso" cardTitle="Solicitudes de visitas" description="Revisa y autoriza a las personas que desean ingresar." [value]="loading() ? '…' : pendingVisits()" valueLabel="pendientes" (click)="visitsRequested.emit()"></button>
+      <button appNavCard icon="package" tone="success" kicker="Paquetes de tu apartamento" cardTitle="Correspondencia" description="Consulta los paquetes recibidos y su estado de entrega." [value]="loading() ? '…' : pendingCorrespondence()" valueLabel="por recoger" (click)="correspondenceRequested.emit()"></button>
     </div>
-    <p class="access-hint">Selecciona una opción para ver el detalle.</p>
-  </section>
+  </div>
 </main>

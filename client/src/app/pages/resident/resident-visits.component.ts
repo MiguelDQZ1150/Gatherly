@@ -1,8 +1,9 @@
 import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import { UI } from '../../shared/ui';
 import {FormsModule} from '@angular/forms';
 import {ResidentService,type PendingVisit} from './resident.service';
 
-@Component({selector:'app-resident-visits',standalone:true,imports:[FormsModule],templateUrl:'./resident-visits.component.html',styleUrl:'./resident.component.css'})
+@Component({selector:'app-resident-visits',standalone:true,imports:[...UI, FormsModule],templateUrl:'./resident-visits.component.html'})
 export class ResidentVisitsComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   requests=signal<PendingVisit[]>([]);loading=signal(true);saving=signal(false);error=signal('');notice=signal('');
@@ -10,6 +11,7 @@ export class ResidentVisitsComponent implements OnInit{
   constructor(private readonly service:ResidentService){}
   ngOnInit(){void this.load()}
   async load(){this.loading.set(true);this.error.set('');try{this.requests.set(await this.service.pendingVisits())}catch(error){this.error.set(error instanceof Error?error.message:'No se pudieron cargar las solicitudes.')}finally{this.loading.set(false)}}
+  get rejecting(){return this.rejectingId?this.requests().find(row=>row.id===this.rejectingId)??null:null}
   reject(item:PendingVisit){this.rejectingId=item.id;this.reason='';this.error.set('')}
   cancelReject(){this.rejectingId='';this.reason=''}
   async decide(item:PendingVisit,decision:'autorizada'|'denegada'){
@@ -18,5 +20,4 @@ export class ResidentVisitsComponent implements OnInit{
     catch(error){this.error.set(error instanceof Error?error.message:'No se pudo guardar tu respuesta.')}
     finally{this.saving.set(false)}
   }
-  formatDate(value:string){return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value))}
 }

@@ -1,19 +1,21 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { type IconName } from '../../shared/icon/icon.component';
+import { UI, type Tone } from '../../shared/ui';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
 import { ResidentService } from '../resident/resident.service';
 
 interface HomeModule {
   title: string;
   description: string;
-  icon: string;
-  tone: string;
+  icon: IconName;
+  tone: Tone;
 }
 
 @Component({
   selector: 'app-home',
   standalone: true,
+  imports: [...UI],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.css',
 })
 export class HomeComponent implements OnInit {
   @Input({ required: true }) profile!: GatherlyProfile;
@@ -27,6 +29,7 @@ export class HomeComponent implements OnInit {
   @Output() apartmentRequested = new EventEmitter<void>();
   @Output() maintenanceRequested = new EventEmitter<void>();
   @Output() maintenanceReportRequested = new EventEmitter<void>();
+  @Output() visitHistoryRequested = new EventEmitter<void>();
 
   private readonly residentService=inject(ResidentService);
   readonly pendingVisitCount=signal<number | null>(null);
@@ -48,13 +51,6 @@ export class HomeComponent implements OnInit {
       this.residentSummaryLoaded.set(true);
     });
   }
-  readonly moreModule: HomeModule = {
-    title: 'Más gestiones',
-    description: 'Otros accesos de tu rol',
-    icon: '•••',
-    tone: 'blue',
-  };
-
   get userName(): string {
     return this.profile.name.split(/\s+/)[0] || 'Usuario';
   }
@@ -78,27 +74,28 @@ export class HomeComponent implements OnInit {
   get homeModules(): HomeModule[] {
     const byRole: Record<Exclude<GatherlyRole, 'portero'>, HomeModule[]> = {
       administrador: [
-        { title: 'Usuarios', description: 'Cuentas, roles y permisos', icon: '👥', tone: 'blue' },
-        { title: 'Viviendas', description: 'Torres, apartamentos y vínculos', icon: '🏢', tone: 'sky' },
-        { title: 'Mantenimiento', description: 'Asigna y verifica trabajos', icon: '🛠️', tone: 'green' },
-        { title: 'Reservas', description: 'Aprueba espacios comunes', icon: '📅', tone: 'cyan' },
-        { title: 'Comunidad', description: 'Comunicados y novedades', icon: '📣', tone: 'blue' },
+        { title: 'Usuarios', description: 'Cuentas, roles y permisos', icon: 'users', tone: 'info' },
+        { title: 'Viviendas', description: 'Torres, apartamentos y vínculos', icon: 'building', tone: 'info' },
+        { title: 'Mantenimiento', description: 'Asigna y verifica trabajos', icon: 'wrench', tone: 'success' },
+        { title: 'Reservas', description: 'Aprueba espacios comunes', icon: 'calendar', tone: 'teal' },
+        { title: 'Visitas', description: 'Historial de ingresos y salidas', icon: 'door', tone: 'info' },
+        { title: 'Comunidad', description: 'Comunicados y novedades', icon: 'megaphone', tone: 'info' },
       ],
       residente: [
-        { title: 'Visitas', description: this.pendingVisitCount() || this.pendingCorrespondenceCount() ? `${this.pendingVisitCount()} por autorizar · ${this.pendingCorrespondenceCount()} paquetes` : 'Visitas y correspondencia', icon: '🚪', tone: 'blue' },
-        { title: 'Mi apartamento', description: this.apartmentSummary() || 'Vivienda y grupo familiar', icon: '🏠', tone: 'sky' },
-        { title: 'Reservas', description: 'Espacios comunes del conjunto', icon: '📅', tone: 'blue' },
-        { title: 'Comunidad', description: 'Noticias, avisos y actividades', icon: '👥', tone: 'sky' },
-        { title: 'Servicios', description: 'Información y gestiones del conjunto', icon: '⚙️', tone: 'cyan' },
+        { title: 'Visitas', description: this.pendingVisitCount() || this.pendingCorrespondenceCount() ? `${this.pendingVisitCount()} por autorizar · ${this.pendingCorrespondenceCount()} paquetes` : 'Visitas y correspondencia', icon: 'door', tone: 'info' },
+        { title: 'Mi apartamento', description: this.apartmentSummary() || 'Vivienda y grupo familiar', icon: 'home', tone: 'info' },
+        { title: 'Reservas', description: 'Espacios comunes del conjunto', icon: 'calendar', tone: 'info' },
+        { title: 'Comunidad', description: 'Noticias, avisos y actividades', icon: 'megaphone', tone: 'info' },
+        { title: 'Servicios', description: 'Información y gestiones del conjunto', icon: 'grid', tone: 'teal' },
       ],
       mantenimiento: [
-        { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: '🧰', tone: 'green' },
-        { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: '🔔', tone: 'sky' },
-        { title: 'Comunidad', description: 'Comunicados y publicaciones', icon: '📣', tone: 'cyan' },
+        { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: 'briefcase', tone: 'success' },
+        { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: 'alert', tone: 'info' },
+        { title: 'Comunidad', description: 'Comunicados y publicaciones', icon: 'megaphone', tone: 'teal' },
       ],
     };
     const role = this.profile.role;
-    return role && role !== 'portero' ? [...byRole[role], this.moreModule] : [];
+    return role && role !== 'portero' ? byRole[role] : [];
   }
 
   openModule(module: HomeModule): void {
@@ -125,6 +122,10 @@ export class HomeComponent implements OnInit {
     }
     if (module.title === 'Novedades' && this.profile.role === 'mantenimiento') {
       this.maintenanceReportRequested.emit();
+      return;
+    }
+    if (module.title === 'Visitas' && this.profile.role === 'administrador') {
+      this.visitHistoryRequested.emit();
       return;
     }
     if(module.title==='Visitas'&&this.profile.role==='residente'){

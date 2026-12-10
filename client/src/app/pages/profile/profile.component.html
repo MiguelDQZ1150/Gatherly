@@ -1,38 +1,91 @@
-<main class="profile-page">
-  <header class="profile-header"><div class="header-inner"><button class="back-button" type="button" (click)="back.emit()" aria-label="Volver">← <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Tu conjunto, mejor conectado</span></a><button class="menu-button" type="button" aria-label="Menú principal" (click)="back.emit()">☰</button></div></header>
-  <section class="profile-title"><div><p class="eyebrow">CUENTA Y PREFERENCIAS</p><h1>Mi perfil</h1></div><button class="title-bell" type="button" aria-label="Ver notificaciones" (click)="open('notifications')">♧ @if(unreadCount){<i>{{unreadCount}}</i>}</button></section>
-  @if(loading()){<div class="loading-state">Cargando tu perfil…</div>}
-  @else {
-    <section class="profile-hero"><div class="avatar">{{initials}}</div><div class="hero-copy"><h2>{{displayName}}</h2><span class="role-pill">{{roleLabel}}</span></div></section>
-    @if(error()){<p class="feedback error global-feedback" role="alert">{{error()}}</p>}
-    @if(success()){<p class="feedback success global-feedback" role="status">{{success()}}</p>}
-    <div class="profile-layout">
-      <nav class="profile-sidebar" aria-label="Opciones del perfil">
-        <button type="button" [class.active]="section==='edit'" (click)="open('edit')"><span class="side-icon">✎</span><span>Editar información</span><span class="chevron">›</span></button>
-        <button type="button" [class.active]="section==='notifications'" (click)="open('notifications')"><span class="side-icon">♧</span><span>Notificaciones</span>@if(unreadCount){<span class="count">{{unreadCount}}</span>}<span class="chevron">›</span></button>
-        <button type="button" [class.active]="section==='password'" (click)="open('password')"><span class="side-icon">♙</span><span>Cambiar contraseña</span><span class="chevron">›</span></button>
-        <button class="logout-option" type="button" (click)="signedOut.emit()"><span class="side-icon">↪</span><span>Cerrar sesión</span><span class="chevron">›</span></button>
-      </nav>
-      <section class="profile-main">
-        @if(section!=='overview'){<button type="button" class="section-back" (click)="open('overview')">← Mi perfil</button>}
-        @if(section==='overview'){
-          <article class="info-card"><div class="card-heading"><span class="card-icon">▣</span><h2>Información personal</h2></div><div class="info-line"><span class="line-icon">✉</span><span>{{account()?.email}}</span></div><div class="info-line"><span class="line-icon">☎</span><span>{{account()?.telefono||'Agrega tu número de teléfono'}}</span></div><div class="info-line"><span class="line-icon">♙</span><span>{{roleLabel}}</span></div></article>
-          <article class="info-card"><div class="card-heading"><span class="card-icon">▦</span><h2>Vinculación residencial</h2></div>
-            @if(account()?.residencias?.length){@for(home of account()?.residencias;track home.torre+'-'+home.apartamento){<div class="residence"><span class="line-icon">⌂</span><div><strong>{{home.conjunto}}</strong><span>Torre / bloque: {{home.torre}}</span><span>Apartamento: {{home.apartamento}} · {{home.relacion}}</span></div></div>}}
-            @else{<p class="empty-residence">Aún no tienes una vinculación residencial registrada.</p>}
-          </article>
-          <div class="mobile-options"><p>Cuenta y seguridad</p>@for(option of [{key:'edit',icon:'✎',label:'Editar información'},{key:'notifications',icon:'♧',label:'Notificaciones'},{key:'password',icon:'♙',label:'Cambiar contraseña'}];track option.key){<button type="button" (click)="open($any(option.key))"><span class="side-icon">{{option.icon}}</span><span>{{option.label}}</span><span class="chevron">›</span></button>}<button class="logout-option" type="button" (click)="signedOut.emit()"><span class="side-icon">↪</span><span>Cerrar sesión</span><span class="chevron">›</span></button></div>
-        } @else if(section==='edit'){
-          <article class="action-card"><div class="card-heading"><span class="card-icon">✎</span><div><h2>Editar información</h2><p>Actualiza los datos de contacto de tu cuenta.</p></div></div><form (ngSubmit)="saveProfile()"><label>Nombre completo<input name="name" [(ngModel)]="nameDraft" required minlength="2" maxlength="150" autocomplete="name"></label><label>Correo electrónico<input [value]="account()?.email" readonly disabled><small>El correo de acceso no se puede cambiar desde esta pantalla.</small></label><label>Teléfono<input name="phone" [(ngModel)]="phoneDraft" maxlength="30" autocomplete="tel" placeholder="+57 300 123 4567"></label><div class="form-actions"><button type="button" class="secondary-button" (click)="open('overview')">Cancelar</button><button class="primary-button" type="submit" [disabled]="saving()">{{saving()?'Guardando…':'Guardar cambios'}}</button></div></form></article>
-        } @else if(section==='notifications'){
-          <article class="action-card"><div class="card-heading"><span class="card-icon">♧</span><div><h2>Notificaciones</h2><p>{{unreadCount}} sin leer · actividad de tu comunidad</p></div></div>
-            @if(!notifications().length){<div class="empty-state"><span>♧</span><strong>No tienes notificaciones</strong><p>Los avisos de Gatherly aparecerán aquí.</p></div>}
-            @else{<div class="notification-list">@for(note of notifications();track note.id){<article class="notification" [class.unread]="!note.leida_en"><span class="notification-dot"></span><div><small>{{notificationLabel(note)}} · {{formatDate(note.creada_en)}}</small><p>{{note.mensaje}}</p></div>@if(!note.leida_en){<button type="button" (click)="markRead(note)">Marcar leída</button>}</article>}</div>}
-          </article>
-        } @else {
-          <article class="action-card"><div class="card-heading"><span class="card-icon">♙</span><div><h2>Cambiar contraseña</h2><p>Elige una contraseña segura para proteger tu cuenta.</p></div></div><form (ngSubmit)="changePassword()"><label>Nueva contraseña<div class="password-input"><input name="newPassword" [type]="showNewPassword?'text':'password'" [(ngModel)]="newPassword" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><button type="button" (click)="showNewPassword=!showNewPassword">{{showNewPassword?'Ocultar':'Mostrar'}}</button></div></label><label>Confirmar contraseña<input name="confirmPassword" type="password" [(ngModel)]="confirmPassword" required minlength="8" autocomplete="new-password" placeholder="Escribe la contraseña otra vez"></label><p class="password-hint">Usa una contraseña que no hayas utilizado antes.</p><button class="primary-button full-button" type="submit" [disabled]="saving()">{{saving()?'Actualizando…':'Actualizar contraseña'}}</button></form></article>
-        }
+<main class="page-shell">
+  <app-page-header eyebrow="Cuenta y preferencias" title="Mi perfil" description="Consulta tus datos, tus notificaciones y la seguridad de tu cuenta." [role]="profile.role" (back)="back.emit()">
+    <button headerActions class="btn btn--on-dark" type="button" (click)="open('notifications')">
+      <app-icon name="bell" /> Notificaciones
+      @if (unreadCount) { <span class="badge">{{ unreadCount }}</span> }
+    </button>
+  </app-page-header>
+
+  <div class="page-body">
+    @if (loading()) { <app-loading>Cargando tu perfil…</app-loading> }
+    @else {
+      <section class="identity card">
+        <app-avatar [name]="displayName" [size]="64" />
+        <div><h2>{{ displayName }}</h2><app-status-badge tone="info">{{ roleLabel }}</app-status-badge></div>
       </section>
-    </div>
-  }
+      @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
+      @if (success()) { <app-alert tone="success">{{ success() }}</app-alert> }
+
+      <div class="profile-layout">
+        <nav class="menu card" aria-label="Opciones del perfil" [class.menu--hidden-mobile]="section !== 'overview'">
+          @for (option of menu; track option.key) {
+            <button type="button" [class.active]="section === option.key" [attr.aria-current]="section === option.key ? 'page' : null" (click)="open(option.key)">
+              <app-icon [name]="option.icon" /><span>{{ option.label }}</span>
+              @if (option.key === 'notifications' && unreadCount) { <span class="badge">{{ unreadCount }}</span> }
+              <app-icon class="chevron" name="chevron-right" />
+            </button>
+          }
+          <button class="danger" type="button" (click)="signedOut.emit()"><app-icon name="log-out" /><span>Cerrar sesión</span><app-icon class="chevron" name="chevron-right" /></button>
+        </nav>
+
+        <div class="profile-main">
+          @if (section !== 'overview') { <button type="button" class="btn btn--ghost btn--sm back-link" (click)="open('overview')"><app-icon name="arrow-left" /> Mi perfil</button> }
+          @switch (section) {
+            @case ('overview') {
+              <app-panel title="Información personal">
+                <ul class="facts">
+                  <li><app-icon name="mail" />{{ account()?.email }}</li>
+                  <li><app-icon name="message" />{{ account()?.telefono || 'Agrega tu número de teléfono' }}</li>
+                  <li><app-icon name="user" />{{ roleLabel }}</li>
+                </ul>
+              </app-panel>
+              <app-panel title="Vinculación residencial">
+                @if (account()?.residencias?.length) {
+                  <ul class="facts">
+                    @for (home of account()?.residencias; track home.torre + '-' + home.apartamento) {
+                      <li><app-icon name="home" /><span><strong>{{ home.conjunto }}</strong><small>Torre / bloque {{ home.torre }} · Apartamento {{ home.apartamento }} · {{ home.relacion }}</small></span></li>
+                    }
+                  </ul>
+                } @else {
+                  <app-empty-state icon="building" title="Sin vivienda vinculada">Aún no tienes una vinculación residencial registrada.</app-empty-state>
+                }
+              </app-panel>
+            }
+            @case ('edit') {
+              <app-panel title="Editar información" description="Actualiza los datos de contacto de tu cuenta.">
+                <form class="form-stack" (ngSubmit)="saveProfile()">
+                  <label appField label="Nombre completo"><input name="name" [(ngModel)]="nameDraft" required minlength="2" maxlength="150" autocomplete="name" /></label>
+                  <label appField label="Correo electrónico" hint="El correo de acceso no se puede cambiar desde esta pantalla."><input [value]="account()?.email" readonly disabled /></label>
+                  <label appField label="Teléfono" [optional]="true"><input name="phone" [(ngModel)]="phoneDraft" maxlength="30" autocomplete="tel" placeholder="+57 300 123 4567" /></label>
+                  <div class="form-actions"><button type="button" class="btn btn--secondary" (click)="open('overview')">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+                </form>
+              </app-panel>
+            }
+            @case ('notifications') {
+              <app-panel title="Notificaciones" [description]="unreadCount + ' sin leer · actividad de tu comunidad'">
+                @if (!notifications().length) { <app-empty-state icon="bell" title="No tienes notificaciones">Los avisos de Gatherly aparecerán aquí.</app-empty-state> }
+                @else {
+                  @for (note of notifications(); track note.id) {
+                    <app-list-item [title]="note.mensaje" [meta]="notificationLabel(note) + ' · ' + (note.creada_en | dateTime)">
+                      @if (!note.leida_en) { <app-status-badge itemEnd tone="info">Nueva</app-status-badge> }
+                      @if (!note.leida_en) { <button type="button" class="btn btn--ghost btn--sm" (click)="markRead(note)">Marcar leída</button> }
+                    </app-list-item>
+                  }
+                }
+              </app-panel>
+            }
+            @default {
+              <app-panel title="Cambiar contraseña" description="Elige una contraseña segura para proteger tu cuenta.">
+                <form class="form-stack" (ngSubmit)="changePassword()">
+                  <label appField label="Nueva contraseña" hint="Mínimo 8 caracteres. Usa una que no hayas utilizado antes."><app-password-input name="newPassword" [(ngModel)]="newPassword" required minlength="8" autocomplete="new-password" placeholder="Nueva contraseña" /></label>
+                  <label appField label="Confirmar contraseña"><app-password-input name="confirmPassword" [(ngModel)]="confirmPassword" required minlength="8" autocomplete="new-password" placeholder="Escribe la contraseña otra vez" /></label>
+                  <div class="form-actions"><button class="btn btn--primary" type="submit" [disabled]="saving()">{{ saving() ? 'Actualizando…' : 'Actualizar contraseña' }}</button></div>
+                </form>
+              </app-panel>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
 </main>

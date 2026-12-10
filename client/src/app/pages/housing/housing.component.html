@@ -1,107 +1,84 @@
-<main class="housing">
-  <header>
-    <div class="heading">
-      <button type="button" class="back" [disabled]="saving()" (click)="back.emit()">← Volver a Viviendas</button>
-      <h1>Importación manual</h1>
-    </div>
-  </header>
-  <div class="workspace">
-    <section class="panel">
-      <h2>Torres</h2>
-      <form (ngSubmit)="createTower()">
-        <fieldset [disabled]="loading() || saving() || towersFailed()">
-          <legend>Crear torre</legend>
-          <label>Nombre <input name="towerName" [(ngModel)]="towerName" placeholder="Ej. TORRE 1, Bloque A o Espacio 1" required></label>
-          <button class="primary" [disabled]="!towerName.trim()">Crear torre</button>
-        </fieldset>
-      </form>
-    </section>
-
-    <section class="panel">
-      <h2>Apartamentos</h2>
-      @if (loading()) {
-        <p role="status">Cargando torres…</p>
-      } @else if (towersFailed()) {
-        <p role="alert">No se pudieron cargar las torres.</p>
-        <button type="button" (click)="loadTowers()">Reintentar</button>
-      } @else if (towers().length) {
-        <label class="selection">Seleccionar torre
-          <select [ngModel]="selectedId()" (ngModelChange)="selectTower($event)" [disabled]="saving() || loadingApartments()">
-            @for (tower of towers(); track tower.id) {
-              <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option>
-            }
-          </select>
-        </label>
-      } @else {
-        <p>Crea la primera torre para agregar sus apartamentos.</p>
-      }
-      @if (selected(); as tower) {
-        <form (ngSubmit)="createApartment()">
-          <fieldset [disabled]="saving() || loadingApartments() || apartmentsFailed()">
-            <legend>Crear apartamento</legend>
-            <label>Código <input name="apartmentCode" [(ngModel)]="apartmentCode" placeholder="Ej. 101" required></label>
-            <label>Piso (opcional) <input name="floor" type="number" step="1" [(ngModel)]="floor" placeholder="Ej. 1"></label>
-            <button class="primary" [disabled]="!apartmentCode.trim()">Crear apartamento</button>
+<main class="page-shell">
+  <app-page-header eyebrow="Viviendas" title="Importación manual" description="Crea torres y apartamentos uno a uno, y corrige los existentes." icon="pencil" role="administrador" backLabel="Volver a Viviendas" [backDisabled]="saving()" (back)="back.emit()" />
+  <div class="page-body">
+    @if (message()) { <app-alert tone="info">{{ message() }}</app-alert> }
+    <div class="grid-2">
+      <app-panel step="01" title="Torres" description="Usa el nombre con el que el conjunto identifica cada torre o bloque.">
+        <form (ngSubmit)="createTower()">
+          <fieldset class="form-stack plain-fieldset" [disabled]="loading() || saving() || towersFailed()">
+            <label appField label="Nombre de la torre"><input name="towerName" [(ngModel)]="towerName" placeholder="Ej. TORRE 1, Bloque A o Espacio 1" required /></label>
+            <div class="form-actions"><button class="btn btn--primary" [disabled]="!towerName.trim()"><app-icon name="plus" /> Crear torre</button></div>
           </fieldset>
         </form>
-        @if (loadingApartments()) {
-          <p role="status">Cargando apartamentos…</p>
-        } @else if (apartmentsFailed()) {
-          <p role="alert">No se pudieron cargar los apartamentos.</p>
-          <button type="button" (click)="selectTower(tower.id)">Reintentar</button>
+      </app-panel>
+
+      <app-panel step="02" title="Apartamentos" description="Elige la torre y agrega sus apartamentos.">
+        @if (loading()) { <app-loading>Cargando torres…</app-loading> }
+        @else if (towersFailed()) { <app-alert tone="danger">No se pudieron cargar las torres. <button alertAction class="btn btn--secondary btn--sm" type="button" (click)="loadTowers()">Reintentar</button></app-alert> }
+        @else if (!towers().length) { <app-empty-state icon="building" title="Sin torres">Crea la primera torre para agregar sus apartamentos.</app-empty-state> }
+        @else {
+          <div class="form-stack">
+            <label appField label="Seleccionar torre"><select [ngModel]="selectedId()" (ngModelChange)="selectTower($event)" [disabled]="saving() || loadingApartments()">@for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ towerLabel(tower) }}</option> }</select></label>
+            @if (selected(); as tower) {
+              <form (ngSubmit)="createApartment()">
+                <fieldset class="form-stack plain-fieldset" [disabled]="saving() || loadingApartments() || apartmentsFailed()">
+                  <div class="form-grid">
+                    <label appField label="Código"><input name="apartmentCode" [(ngModel)]="apartmentCode" placeholder="Ej. 101" required /></label>
+                    <label appField label="Piso" [optional]="true"><input name="floor" type="number" step="1" [(ngModel)]="floor" placeholder="Ej. 1" /></label>
+                  </div>
+                  <div class="form-actions"><button class="btn btn--primary" [disabled]="!apartmentCode.trim()"><app-icon name="plus" /> Crear apartamento</button></div>
+                </fieldset>
+              </form>
+              @if (apartmentsFailed()) { <app-alert tone="danger">No se pudieron cargar los apartamentos. <button alertAction class="btn btn--secondary btn--sm" type="button" (click)="selectTower(tower.id)">Reintentar</button></app-alert> }
+            }
+          </div>
         }
-      }
-    </section>
+      </app-panel>
+    </div>
+
     @if (selected(); as tower) {
-      @if (!loadingApartments() && !apartmentsFailed()) {
-        <section class="panel apartment-list">
-          <div class="list-heading">
-            <h2 id="apartments-title">Apartamentos de {{ towerLabel(tower) }}</h2>
-            <label>Buscar apartamento
-              <input type="search" placeholder="Código o piso" [ngModel]="search()"
-                (ngModelChange)="search.set($event); cancelAction()" [disabled]="saving()">
-            </label>
-          </div>
-          <div class="table-scroll">
-            <table aria-labelledby="apartments-title">
-              <thead><tr><th scope="col">Código</th><th scope="col">Piso</th><th scope="col">Acciones</th></tr></thead>
-              <tbody>
-                @for (apt of visibleApartments(); track apt.id) {
-                  <tr>
-                    @if (editing && editing.id === apt.id) {
-                      <td><input aria-label="Editar código" [(ngModel)]="editing.codigo" [disabled]="saving()" required></td>
-                      <td><input aria-label="Editar piso" type="number" step="1" [(ngModel)]="editing.piso" [disabled]="saving()"></td>
-                      <td><div class="actions">
-                        <button type="button" (click)="saveEdit()" [disabled]="saving() || !editing.codigo.trim()">Guardar</button>
-                        <button type="button" (click)="cancelAction()" [disabled]="saving()">Cancelar</button>
-                      </div></td>
-                    } @else {
-                      <th scope="row">{{ apt.codigo }}</th><td>{{ apt.piso ?? 'Sin registrar' }}</td>
-                      <td>
-                        @if (deleting === apt.id) {
-                          <p class="prompt">¿Borrar {{ apt.codigo }} de {{ towerLabel(tower) }}?</p>
-                          <div class="actions">
-                            <button type="button" class="danger" (click)="confirmDelete(apt)" [disabled]="saving()">Confirmar borrado</button>
-                            <button type="button" (click)="cancelAction()" [disabled]="saving()">Cancelar</button>
-                          </div>
-                        } @else {
-                          <div class="actions">
-                            <button type="button" (click)="startEdit(apt)" [disabled]="saving()">Editar</button>
-                            <button type="button" class="danger" (click)="cancelAction(); deleting = apt.id; message.set('')" [disabled]="saving()">Borrar</button>
-                          </div>
-                        }
-                      </td>
-                    }
-                  </tr>
-                } @empty {
-                  <tr><td colspan="3">{{ apartments().length ? 'No se encontraron apartamentos con esa búsqueda.' : 'Esta torre aún no tiene apartamentos.' }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
+      @if (loadingApartments()) { <app-loading>Cargando apartamentos…</app-loading> }
+      @else if (!apartmentsFailed()) {
+        <app-panel [title]="'Apartamentos de ' + towerLabel(tower)" [description]="apartments().length + ' registrados'" [flush]="true">
+          <div class="panel-pad"><app-search-field [value]="search()" (valueChange)="search.set($event); cancelAction()" placeholder="Código o piso" label="Buscar apartamento" /></div>
+          @if (!visibleApartments().length) {
+            <div class="panel-pad"><app-empty-state icon="home" [title]="apartments().length ? 'Sin resultados' : 'Sin apartamentos'">{{ apartments().length ? 'No se encontraron apartamentos con esa búsqueda.' : 'Esta torre aún no tiene apartamentos.' }}</app-empty-state></div>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table" [attr.aria-label]="'Apartamentos de ' + towerLabel(tower)">
+                <thead><tr><th scope="col">Código</th><th scope="col">Piso</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead>
+                <tbody>
+                  @for (apt of visibleApartments(); track apt.id) {
+                    <tr>
+                      @if (editing && editing.id === apt.id) {
+                        <td data-label="Código"><input class="input" aria-label="Editar código" [(ngModel)]="editing.codigo" [disabled]="saving()" required /></td>
+                        <td data-label="Piso"><input class="input" aria-label="Editar piso" type="number" step="1" [(ngModel)]="editing.piso" [disabled]="saving()" /></td>
+                        <td data-label="Acciones"><div class="cell-actions">
+                          <button class="btn btn--secondary btn--sm" type="button" (click)="cancelAction()" [disabled]="saving()">Cancelar</button>
+                          <button class="btn btn--primary btn--sm" type="button" (click)="saveEdit()" [disabled]="saving() || !editing.codigo.trim()">Guardar</button>
+                        </div></td>
+                      } @else {
+                        <th scope="row" data-label="Código">{{ apt.codigo }}</th>
+                        <td data-label="Piso">{{ apt.piso ?? 'Sin registrar' }}</td>
+                        <td data-label="Acciones"><div class="cell-actions">
+                          @if (deleting === apt.id) {
+                            <span class="muted">¿Borrar {{ apt.codigo }}?</span>
+                            <button class="btn btn--secondary btn--sm" type="button" (click)="cancelAction()" [disabled]="saving()">Cancelar</button>
+                            <button class="btn btn--danger btn--sm" type="button" (click)="confirmDelete(apt)" [disabled]="saving()">Confirmar borrado</button>
+                          } @else {
+                            <button class="btn btn--secondary btn--sm" type="button" (click)="startEdit(apt)" [disabled]="saving()">Editar</button>
+                            <button class="btn btn--danger btn--sm" type="button" (click)="cancelAction(); deleting = apt.id; message.set('')" [disabled]="saving()">Borrar</button>
+                          }
+                        </div></td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </app-panel>
       }
     }
   </div>
-  <p class="feedback" role="status" [hidden]="!message()">{{ message() }}</p>
 </main>

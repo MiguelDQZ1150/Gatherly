@@ -19,6 +19,9 @@ const schema = z.object({
   DATABASE_USER: z.string().min(1).default('postgres'),
   DATABASE_PASSWORD: z.string().min(1),
   DATABASE_SSL_CA_PATH: z.string().optional(),
+  DATABASE_SSL: z.enum(['require', 'disable']).default('require'),
+  // Saltos de proxy de confianza (para la IP real en el límite de peticiones). 0 = sin proxy.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 const parsed = schema.safeParse(process.env);

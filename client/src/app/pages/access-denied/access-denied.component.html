@@ -1,8 +1,7 @@
-<main class="restricted-shell">
-  <img src="/images/Logo%20Gatherly.png" alt="Logo oficial de Gatherly" />
-  <span class="restricted-icon">⌂</span>
-  <p class="eyebrow">ACCESO CONFIRMADO</p>
-  <h1>Tu panel aún no está disponible</h1>
-  <p>El home de Gatherly está preparado para Administración, Residencia y Mantenimiento.</p>
-  <button class="primary-button" type="button" (click)="signedOut.emit()">Cerrar sesión</button>
+<main class="page-shell restricted">
+  <section class="card restricted__card">
+    <app-brand [size]="36" />
+    <app-empty-state icon="lock" title="Tu panel aún no está disponible">Tu acceso está confirmado, pero Gatherly todavía no tiene un panel para tu rol. Está preparado para Administración, Portería, Residentes y Mantenimiento.</app-empty-state>
+    <button class="btn btn--primary" type="button" (click)="signedOut.emit()"><app-icon name="log-out" /> Cerrar sesión</button>
+  </section>
 </main>

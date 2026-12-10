@@ -1,46 +1,46 @@
 @if (page === 'login') {
   <app-login (authenticated)="openProfile($event)" (recoverPassword)="page = 'recovery'" />
 } @else if (page === 'recovery') {
-  <app-password-recovery (backToLogin)="page = 'login'" />
+  @defer (on immediate) { <app-password-recovery (backToLogin)="page = 'login'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'reset') {
-  <app-password-reset (backToLogin)="page = 'login'" />
+  @defer (on immediate) { <app-password-reset (backToLogin)="page = 'login'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'home' && profile) {
-  <app-home [profile]="profile" (signedOut)="signOut()" (housingRequested)="page = 'housing'" (usersRequested)="page = 'users'" (communityRequested)="openCommunity()" (reservationsRequested)="openReservations()" (profileRequested)="openUserProfile()" (residentAccessRequested)="openResidentAccess()" (apartmentRequested)="openResidentApartment()" (maintenanceRequested)="openMaintenance()" (maintenanceReportRequested)="openMaintenanceReport()" />
+  @defer (on immediate) { <app-home [profile]="profile" (signedOut)="signOut()" (housingRequested)="page = 'housing'" (usersRequested)="page = 'users'" (communityRequested)="openCommunity()" (reservationsRequested)="openReservations()" (profileRequested)="openUserProfile()" (residentAccessRequested)="openResidentAccess()" (apartmentRequested)="openResidentApartment()" (maintenanceRequested)="openMaintenance()" (maintenanceReportRequested)="openMaintenanceReport()" (visitHistoryRequested)="openVisitHistory()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'housing' && profile?.role === 'administrador') {
-  <app-housing-menu (back)="page = 'home'" />
+  @defer (on immediate) { <app-housing-menu (back)="page = 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'users' && profile?.role === 'administrador') {
-  <app-users (back)="page = 'home'" />
+  @defer (on immediate) { <app-users (back)="page = 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'maintenance' && profile && (profile.role === 'administrador' || profile.role === 'mantenimiento')) {
-  <app-maintenance [profile]="profile" [reportOnOpen]="maintenanceReportOnOpen" (reportOpened)="clearMaintenanceReportIntent()" (back)="page = 'home'" />
+  @defer (on immediate) { <app-maintenance [profile]="profile" [reportOnOpen]="maintenanceReportOnOpen" (reportOpened)="clearMaintenanceReportIntent()" (back)="page = 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'community' && profile) {
-  <app-community [profile]="profile" (back)="page = profile.role === 'portero' ? 'porter-home' : 'home'" />
+  @defer (on immediate) { <app-community [profile]="profile" (back)="page = profile.role === 'portero' ? 'porter-home' : 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'reservations' && profile && (profile.role === 'administrador' || profile.role === 'residente')) {
-  <app-reservations [profile]="profile" (back)="page = 'home'" />
+  @defer (on immediate) { <app-reservations [profile]="profile" (back)="page = 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'visits' && profile?.role === 'portero') {
-  <app-visits [profile]="profile!" (back)="page = 'porter-home'" />
+  @defer (on immediate) { <app-visits [profile]="profile!" (back)="page = 'porter-home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'correspondence' && profile?.role === 'portero') {
-  <app-correspondence [profile]="profile!" (back)="page = 'porter-home'" />
-} @else if (page === 'visit-history' && profile?.role === 'portero') {
-  <app-visit-history (back)="page = 'porter-home'" />
+  @defer (on immediate) { <app-correspondence [profile]="profile!" (back)="page = 'porter-home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
+} @else if (page === 'visit-history' && (profile?.role === 'portero' || profile?.role === 'administrador')) {
+  @defer (on immediate) { <app-visit-history [role]="profile?.role ?? null" (back)="page = profile?.role === 'portero' ? 'porter-home' : 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'profile' && profile) {
-  <app-profile [profile]="profile" (back)="backFromProfile()" (signedOut)="signOut()" (profileUpdated)="profile = $event" />
+  @defer (on immediate) { <app-profile [profile]="profile" (back)="backFromProfile()" (signedOut)="signOut()" (profileUpdated)="profile = $event" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-access' && profile?.role === 'residente') {
-  <app-resident-access (back)="page = 'home'" (visitsRequested)="openResidentVisits()" (correspondenceRequested)="openResidentCorrespondence()" />
+  @defer (on immediate) { <app-resident-access (back)="page = 'home'" (visitsRequested)="openResidentVisits()" (correspondenceRequested)="openResidentCorrespondence()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-visits' && profile?.role === 'residente') {
-  <app-resident-visits (back)="page = 'resident-access'" />
+  @defer (on immediate) { <app-resident-visits (back)="page = 'resident-access'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-correspondence' && profile?.role === 'residente') {
-  <app-resident-correspondence (back)="page = 'resident-access'" />
+  @defer (on immediate) { <app-resident-correspondence (back)="page = 'resident-access'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-apartment' && profile?.role === 'residente') {
-  <app-resident-apartment (back)="page = 'home'" />
+  @defer (on immediate) { <app-resident-apartment (back)="page = 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'porter-home' && profile) {
-  <app-porter-home [profile]="profile" (signedOut)="signOut()" (communityRequested)="openCommunity()" (visitsRequested)="openVisits()" (correspondenceRequested)="openCorrespondence()" (historyRequested)="openVisitHistory()" (profileRequested)="openUserProfile()" />
+  @defer (on immediate) { <app-porter-home [profile]="profile" (signedOut)="signOut()" (communityRequested)="openCommunity()" (visitsRequested)="openVisits()" (correspondenceRequested)="openCorrespondence()" (historyRequested)="openVisitHistory()" (profileRequested)="openUserProfile()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'access-denied') {
-  <app-access-denied (signedOut)="signOut()" />
+  @defer (on immediate) { <app-access-denied (signedOut)="signOut()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else {
   <main class="app-recovery-state" role="status"><div><span class="app-recovery-mark">G</span><h1>Estamos recuperando Gatherly</h1><p>La vista tardó en responder. Puedes volver a iniciar sin recargar toda la aplicación.</p><button type="button" (click)="page = profile ? 'home' : 'login'">Continuar</button></div></main>
 }
 @if(profile && !['login','recovery','reset','access-denied','porter-home'].includes(page)){
   <nav class="app-bottom-nav" aria-label="Navegación principal">
-    @for(item of mobileNavigation;track item.key){<button type="button" class="app-bottom-nav-item" [class.active]="isMobileTabActive(item.key)" [attr.aria-current]="isMobileTabActive(item.key)?'page':null" (click)="navigateMobileTab(item.key)"><span aria-hidden="true">{{item.icon}}</span><small>{{item.label}}</small></button>}
+    @for(item of mobileNavigation;track item.key){<button type="button" class="app-bottom-nav-item" [class.active]="isMobileTabActive(item.key)" [attr.aria-current]="isMobileTabActive(item.key)?'page':null" (click)="navigateMobileTab(item.key)"><app-icon [name]="item.icon" /><small>{{item.label}}</small></button>}
   </nav>
 }

@@ -1,11 +1,13 @@
 import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UI } from '../../shared/ui';
+import { maintenanceStateLabel, maintenanceStateTone } from '../../shared/maintenance-status';
 import type { GatherlyProfile } from '../../auth.service';
 import { MaintenanceService, type MaintenanceLookups, type MaintenanceTask, type MaintenanceLog } from './maintenance.service';
 
 @Component({
   selector: 'app-maintenance',
-  imports: [FormsModule],
+  imports: [...UI, FormsModule],
   templateUrl: './maintenance.component.html',
   styleUrl: './maintenance.component.css',
 })
@@ -33,7 +35,7 @@ export class MaintenanceComponent implements OnInit {
   readonly logPhotos = signal<string[]>([]);
   readonly logTaskId = signal<string|null>(null);
   readonly actionTaskId = signal<string|null>(null);
-  readonly actionMode = signal<'submit'|'approve'|'return'|'assign'|null>(null);
+  readonly actionMode = signal<'submit'|'approve'|'return'|'assign'|'close'|'reassign'|null>(null);
   readonly actionNotes = signal('');
   assignmentDraft = { tecnicoId: '', programadaEn: '' };
   readonly isAdmin = computed(() => this.currentProfile()?.role === 'administrador');
@@ -64,15 +66,16 @@ export class MaintenanceComponent implements OnInit {
     const start = (page-1)*this.pageSize;
     return this.filteredTasks().slice(start,start+this.pageSize);
   });
-  readonly pageStart = computed(() => this.filteredTasks().length ? (Math.min(this.currentPage(),this.totalPages())-1)*this.pageSize+1 : 0);
-  readonly pageEnd = computed(() => Math.min(this.pageStart()+this.pageSize-1,this.filteredTasks().length));
   readonly currentActionTask = computed(() => this.tasks().find(task => (task.asignacion_id ?? task.novedad_id) === this.actionTaskId()) ?? null);
-  readonly currentLogTask = computed(() => this.tasks().find(task => task.asignacion_id === this.logTaskId()) ?? null);
+  readonly currentLogTask = computed(() => {
+    const id = this.logTaskId();
+    // Sin modal abierto no hay tarea: comparar null con asignacion_id null abría el modal con cualquier reporte sin asignar.
+    return id ? this.tasks().find(task => task.asignacion_id === id) ?? null : null;
+  });
 
   draft = { categoriaId: '', tipoUbicacion: 'area_comun', torreId: '', apartamentoId: '', tecnicoId: '', descripcion: '', ubicacion: '', programadaEn: '' };
   reportDraft = { categoriaId: '', tipoUbicacion: 'area_comun', torreId: '', apartamentoId: '', descripcion: '', ubicacion: '' };
   logDraft: { tipo: MaintenanceLog['tipo']; descripcion: string; materiales: string } = { tipo: 'actividad', descripcion: '', materiales: '' };
-  private backdropPointerStarted = false;
 
   ngOnInit() {
     void this.load();
@@ -212,61 +215,64 @@ export class MaintenanceComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
-  openAction(task: MaintenanceTask, mode: 'submit'|'approve'|'return'|'assign') {
+  openAction(task: MaintenanceTask, mode: 'submit'|'approve'|'return'|'assign'|'close'|'reassign') {
     this.actionTaskId.set(task.asignacion_id ?? task.novedad_id);
     this.actionMode.set(mode);
     this.actionNotes.set('');
-    this.assignmentDraft = { tecnicoId: this.lookups().tecnicos[0]?.id ?? '', programadaEn: '' };
+    this.assignmentDraft = mode === 'reassign'
+      ? { tecnicoId: task.tecnico_id ?? '', programadaEn: task.programada_en ? this.toLocalInput(task.programada_en) : '' }
+      : { tecnicoId: this.lookups().tecnicos[0]?.id ?? '', programadaEn: '' };
     this.error.set('');
+  }
+
+  private toLocalInput(value: string) {
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   }
 
   closeAction() { if (!this.saving()) { this.actionTaskId.set(null); this.actionMode.set(null); } }
 
-  backdropPointerDown(event: PointerEvent) { this.backdropPointerStarted = event.target === event.currentTarget; }
-  backdropPointerUp(event: PointerEvent) {
-    const shouldClose = this.backdropPointerStarted && event.target === event.currentTarget;
-    this.backdropPointerStarted = false;
-    if (!shouldClose) return;
-    if (this.createOpen()) this.closeCreate();
-    else if (this.reportOpen()) this.closeReport();
-    else if (this.logTaskId()) this.closeLog();
-    else if (this.actionTaskId()) this.closeAction();
-  }
-  cancelBackdropPointer() { this.backdropPointerStarted = false; }
 
   async confirmAction() {
     const task = this.currentActionTask();
     const mode = this.actionMode();
-    if (!task || !mode || (mode !== 'assign' && !task.asignacion_id) || this.saving()) return;
+    if (!task || !mode || (!['assign','close'].includes(mode) && !task.asignacion_id) || this.saving()) return;
     this.saving.set(true); this.error.set('');
     try {
       if (mode === 'assign') {
         const scheduled = this.assignmentDraft.programadaEn ? new Date(this.assignmentDraft.programadaEn).toISOString() : null;
         await this.service.assignReport(task.novedad_id, { tecnicoId: this.assignmentDraft.tecnicoId, programadaEn: scheduled });
+      } else if (mode === 'close') await this.service.closeWithoutMaintenance(task.novedad_id, this.actionNotes().trim());
+      else if (mode === 'reassign') {
+        const scheduled = this.assignmentDraft.programadaEn ? new Date(this.assignmentDraft.programadaEn).toISOString() : null;
+        await this.service.reassign(task.novedad_id, { tecnicoId: this.assignmentDraft.tecnicoId, programadaEn: scheduled, motivo: this.actionNotes().trim() });
       } else if (mode === 'submit') await this.service.submitForReview(task.asignacion_id!, this.actionNotes().trim());
       else await this.service.review(task.asignacion_id!, mode === 'approve' ? 'aprobar' : 'devolver', this.actionNotes().trim());
       this.actionTaskId.set(null); this.actionMode.set(null);
-      this.notice.set(mode === 'assign' ? 'Reporte asignado al personal de mantenimiento.' : mode === 'approve' ? 'Trabajo verificado y cerrado.' : mode === 'return' ? 'Trabajo devuelto al técnico para ajustes.' : 'Trabajo enviado a verificación.');
+      this.notice.set(mode === 'close' ? 'Reporte cerrado sin intervención técnica; se avisó a quien lo reportó.' : mode === 'reassign' ? 'Asignación actualizada; se avisó al personal de mantenimiento.' : mode === 'assign' ? 'Reporte asignado al personal de mantenimiento.' : mode === 'approve' ? 'Trabajo verificado y cerrado.' : mode === 'return' ? 'Trabajo devuelto al técnico para ajustes.' : 'Trabajo enviado a verificación.');
       await this.load();
     } catch (error) { this.error.set(error instanceof Error ? error.message : 'No se pudo actualizar el estado del trabajo.'); }
     finally { this.saving.set(false); }
   }
 
-  labelForState(state: string) {
-    const labels: Record<string,string> = { reportada:'Sin asignar', en_revision:'Sin asignar', pendiente_informacion:'Pendiente', asignada:'Por iniciar', en_proceso:'En ejecución', pendiente:'Pendiente', pendiente_verificacion:'Por verificar', cerrada:'Cerrada' };
-    return labels[state] ?? state;
-  }
+  readonly stateLabel = maintenanceStateLabel;
+  readonly stateTone = maintenanceStateTone;
 
-  logTypeLabel(type: string) {
-    return ({ diagnostico:'Diagnóstico', actividad:'Actividad', impedimento:'Impedimento', resultado:'Resultado' } as Record<string,string>)[type] ?? type;
-  }
 
-  formatDate(value: string|null) {
-    if (!value) return 'Sin programar';
-    return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
-  }
+
+  readonly actionCopy = computed(() => {
+    const copies: Record<string, { eyebrow: string; title: string; notesLabel: string; submit: string }> = {
+      submit: { eyebrow: 'Entrega de trabajo', title: 'Enviar a verificación', notesLabel: 'Resumen del trabajo realizado', submit: 'Enviar a administración' },
+      assign: { eyebrow: 'Asignación operativa', title: 'Asignar reporte', notesLabel: '', submit: 'Asignar trabajo' },
+      reassign: { eyebrow: 'Asignación operativa', title: 'Reasignar o reprogramar', notesLabel: 'Motivo del cambio', submit: 'Guardar cambio' },
+      close: { eyebrow: 'Revisión del reporte', title: 'Cerrar sin mantenimiento', notesLabel: 'Por qué no requiere mantenimiento', submit: 'Cerrar reporte' },
+      approve: { eyebrow: 'Control de calidad', title: 'Verificar y cerrar', notesLabel: 'Observación de verificación', submit: 'Confirmar cierre' },
+      return: { eyebrow: 'Control de calidad', title: 'Devolver para ajustes', notesLabel: 'Qué debe corregirse', submit: 'Devolver al técnico' },
+    };
+    return copies[this.actionMode() ?? 'submit'];
+  });
 
   taskTitle(task: MaintenanceTask) { return `${task.categoria} · ${task.ubicacion}`; }
   apartmentLabel(task: MaintenanceTask) { return task.apartamento ? `${task.torre ?? ''} · Apartamento ${task.apartamento}` : 'Zona común'; }
-  photoPreview(dataUrl: string) { return dataUrl; }
+
 }

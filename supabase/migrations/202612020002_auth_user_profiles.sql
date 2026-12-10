@@ -78,7 +78,8 @@ BEGIN
       'portero@gatherly.test'
     )
   ) <> 4 THEN
-    RAISE EXCEPTION 'Se esperaban exactamente cuatro perfiles Gatherly vinculados a Auth.';
+    -- En una base nueva las cuentas aún no existen: las crea supabase/seed.sql.
+    RAISE NOTICE 'Perfiles Gatherly de prueba no encontrados; se crearán con supabase/seed.sql.';
   END IF;
 END $$;
 

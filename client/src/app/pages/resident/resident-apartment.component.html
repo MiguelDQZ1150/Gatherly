@@ -1,25 +1,74 @@
-<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Residente</span></div></header>
-  <section class="resident-hero"><div><p>MI HOGAR EN GATHERLY</p><h1>Mi apartamento</h1><span>Consulta tu vivienda y mantén actualizado tu grupo familiar.</span></div><div class="hero-symbol">⌂</div></section>
-  <section class="resident-content">
-    @if(error()&&!showFamilyModal){<p class="message error" role="alert">{{error()}}</p>}@if(notice()){<p class="message success" role="status">{{notice()}}</p>}
-    @if(loading()){<div class="empty-state">Cargando tus apartamentos…</div>}
-    @else if(!apartments().length){<div class="empty-state"><span>⌂</span><strong>No tienes un apartamento vinculado</strong><p>Contacta al administrador para que asocie tu cuenta con una torre y apartamento.</p></div>}
-    @else{
-      <article class="apartment-summary"><div class="apartment-icon">⌂</div><div class="apartment-copy"><small>VIVIENDA VINCULADA</small><h2>{{selected?.torre}} · {{selected?.apartamento}}</h2><span>{{selected?.relacion==='inquilino'?'Inquilino':'Propietario residente'}}</span>@if(selected?.piso!==null&&selected?.piso!==undefined){<small>Piso {{selected?.piso}}</small>}</div>
-        @if(apartments().length>1){<label class="apartment-picker">Cambiar apartamento<select name="apartment" [ngModel]="selectedApartmentId" (ngModelChange)="selectApartment($event)">@for(item of apartments();track item.id){<option [value]="item.id">{{item.torre}} · {{item.apartamento}}</option>}</select></label>}
-      </article>
-      <div class="family-layout"><section class="family-card"><div class="resident-section-heading"><div><h2>Grupo familiar</h2><p>{{family().length}} personas vinculadas</p></div><button class="add-family-button" type="button" (click)="openFamilyModal()">＋ Agregar familiar</button></div>
-        @if(!family().length){<div class="family-empty">Aún no agregas personas a tu grupo familiar.</div>}
-        @else{<div class="family-table-wrap"><table><thead><tr><th>Nombre</th><th>Identificación</th><th>Correo electrónico</th><th></th></tr></thead><tbody>@for(member of family();track member.id){<tr><td data-label="Nombre">{{member.nombre}}</td><td data-label="Identificación">{{member.identificacion}}</td><td data-label="Correo electrónico">{{member.correo}}</td><td data-label="Acciones"><button class="remove-button" type="button" (click)="remove(member)">Desvincular</button></td></tr>}</tbody></table></div>}
-      </section></div>
-      <section class="family-card apartment-maintenance-history"><div class="resident-section-heading"><div><h2>Historial de mantenimiento</h2><p>Reportes e intervenciones asociados a {{selected?.torre}} · {{selected?.apartamento}}.</p></div><span class="maintenance-record-count">{{maintenance().length}} registros</span></div>
-        @if(!maintenance().length){<div class="family-empty">Este apartamento aún no tiene reportes de mantenimiento registrados.</div>}
-        @else{<div class="apartment-maintenance-list">@for(record of maintenance();track record.id){<article class="apartment-maintenance-record"><header><div><small>{{record.categoria}} · {{formatDate(record.reportada_en)}}</small><h3>{{record.descripcion}}</h3></div><span class="apartment-maintenance-status" [attr.data-state]="record.estado">{{maintenanceState(record.estado)}}</span></header><div class="apartment-maintenance-meta"><span>⌂ {{record.ubicacion}}</span>@if(record.tecnico){<span>Responsable: {{record.tecnico}}</span>}@if(record.iniciada_en){<span>Inicio: {{formatDate(record.iniciada_en)}}</span>}@if(record.cerrada_en){<span>Finalizado: {{formatDate(record.cerrada_en)}}</span>}</div>@if(record.resumen_consultable){<p class="apartment-maintenance-summary">{{record.resumen_consultable}}</p>}
-          @if(record.fotos_reporte.length){<div class="apartment-maintenance-photos">@for(photo of record.fotos_reporte;track photo.path){@if(photo.url){<a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" alt="Fotografía del reporte de mantenimiento"></a>}}</div>}
-          @if(record.bitacora.length){<details class="apartment-maintenance-logs"><summary>Ver {{record.bitacora.length}} actividades registradas</summary>@for(entry of record.bitacora;track entry.id){<div class="apartment-maintenance-log"><strong>{{entry.tipo==='diagnostico'?'Diagnóstico':entry.tipo==='resultado'?'Resultado':entry.tipo==='impedimento'?'Impedimento':'Actividad'}}</strong><time>{{formatDate(entry.registrada_en)}}</time><p>{{entry.descripcion}}</p>@if(entry.materiales){<small>Materiales: {{entry.materiales}}</small>}@if(entry.fotos.length){<div class="apartment-maintenance-photos">@for(photo of entry.fotos;track photo.path){@if(photo.url){<a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" alt="Fotografía de la intervención"></a>}}</div>}</div>}</details>}
-        </article>}</div>}
+<main class="page-shell">
+  <app-page-header eyebrow="Mi hogar en Gatherly" title="Mi apartamento" description="Consulta tu vivienda y mantén actualizado tu grupo familiar." icon="home" role="residente" (back)="back.emit()" />
+  <div class="page-body">
+    @if (error() && !showFamilyModal) { <app-alert tone="danger">{{ error() }}</app-alert> }
+    @if (notice()) { <app-alert tone="success">{{ notice() }}</app-alert> }
+    @if (loading()) { <app-loading>Cargando tus apartamentos…</app-loading> }
+    @else if (!apartments().length) {
+      <app-empty-state icon="home" title="No tienes un apartamento vinculado">Contacta al administrador para que asocie tu cuenta con una torre y apartamento.</app-empty-state>
+    } @else {
+      <section class="summary card">
+        <span class="summary__icon" aria-hidden="true"><app-icon name="home" /></span>
+        <div class="summary__copy">
+          <small>Vivienda vinculada</small>
+          <h2>{{ selected?.torre }} · {{ selected?.apartamento }}</h2>
+          <span>{{ selected?.relacion === 'inquilino' ? 'Inquilino' : 'Propietario residente' }}@if (selected?.piso !== null && selected?.piso !== undefined) { · Piso {{ selected?.piso }} }</span>
+        </div>
+        @if (apartments().length > 1) {
+          <label appField label="Cambiar apartamento" class="summary__picker"><select name="apartment" [ngModel]="selectedApartmentId" (ngModelChange)="selectApartment($event)">@for (item of apartments(); track item.id) { <option [value]="item.id">{{ item.torre }} · {{ item.apartamento }}</option> }</select></label>
+        }
       </section>
+
+      <app-panel title="Grupo familiar" [description]="family().length + (family().length === 1 ? ' persona vinculada' : ' personas vinculadas')" [flush]="!!family().length">
+        <button panelActions class="btn btn--primary btn--sm" type="button" (click)="openFamilyModal()"><app-icon name="plus" /> Agregar familiar</button>
+        @if (!family().length) { <app-empty-state icon="users" title="Sin familiares registrados">Aún no agregas personas a tu grupo familiar.</app-empty-state> }
+        @else {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Nombre</th><th>Identificación</th><th>Correo electrónico</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+              <tbody>
+                @for (member of family(); track member.id) {
+                  <tr>
+                    <td data-label="Nombre"><strong>{{ member.nombre }}</strong></td>
+                    <td data-label="Identificación">{{ member.identificacion }}</td>
+                    <td data-label="Correo">{{ member.correo }}</td>
+                    <td data-label="Acciones"><button class="btn btn--danger btn--sm" type="button" (click)="remove(member)">Desvincular</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-panel>
+
+      <app-panel title="Historial de mantenimiento" [description]="'Reportes e intervenciones de ' + selected?.torre + ' · ' + selected?.apartamento + '.'">
+        <app-status-badge panelActions tone="neutral">{{ maintenance().length }} {{ maintenance().length === 1 ? 'registro' : 'registros' }}</app-status-badge>
+        @if (!maintenance().length) { <app-empty-state icon="wrench" title="Sin reportes">Este apartamento aún no tiene reportes de mantenimiento registrados.</app-empty-state> }
+        @else {
+          @for (record of maintenance(); track record.id) {
+            <app-list-item [title]="record.descripcion" [subtitle]="record.categoria + ' · ' + record.ubicacion + (record.tecnico ? ' · Responsable: ' + record.tecnico : '')" [meta]="'Reportado ' + (record.reportada_en | dateTime) + (record.iniciada_en ? ' · Inicio ' + (record.iniciada_en | dateTime) : '') + (record.cerrada_en ? ' · Finalizado ' + (record.cerrada_en | dateTime) : '')">
+              <app-status-badge itemEnd [tone]="stateTone(record.estado)">{{ stateLabel(record.estado) }}</app-status-badge>
+              <div class="record-detail">
+                @if (record.resumen_consultable) { <p>{{ record.resumen_consultable }}</p> }
+                <app-photo-grid [photos]="record.fotos_reporte" alt="Fotografía del reporte de mantenimiento" />
+                <app-work-log [entries]="record.bitacora" emptyLabel="" />
+              </div>
+            </app-list-item>
+          }
+        }
+      </app-panel>
     }
-  </section>
-  @if(showFamilyModal){<div class="family-modal-backdrop" (click)="closeFamilyModal()"><section class="family-modal" role="dialog" aria-modal="true" aria-labelledby="family-modal-title" (click)="$event.stopPropagation()"><header><div><p>MI APARTAMENTO · {{selected?.torre}} {{selected?.apartamento}}</p><h2 id="family-modal-title">Agregar familiar</h2><span>Completa sus datos para vincularlo a tu apartamento.</span></div><button type="button" class="modal-close" aria-label="Cerrar" (click)="closeFamilyModal()" [disabled]="saving()">×</button></header><form (ngSubmit)="add()"><label>Nombre completo<input name="name" [(ngModel)]="name" required minlength="2" maxlength="150" autocomplete="name" placeholder="Nombre y apellido"></label><label>Número de identificación<input name="identification" [(ngModel)]="identification" required minlength="3" maxlength="40" placeholder="Cédula u otro documento"></label><label>Correo electrónico<input name="email" [(ngModel)]="email" type="email" required maxlength="254" autocomplete="email" placeholder="persona@correo.com"></label>@if(error()){<p class="message error" role="alert">{{error()}}</p>}<footer><button class="cancel-modal-button" type="button" (click)="closeFamilyModal()" [disabled]="saving()">Cancelar</button><button class="primary-button" type="submit" [disabled]="saving()">{{saving()?'Vinculando…':'Agregar al grupo familiar'}}</button></footer></form></section></div>}
+  </div>
+
+  @if (showFamilyModal) {
+    <app-modal [eyebrow]="'Mi apartamento · ' + selected?.torre + ' ' + selected?.apartamento" title="Agregar familiar" description="Completa sus datos para vincularlo a tu apartamento." [closeDisabled]="saving()" (close)="closeFamilyModal()">
+      <form class="form-stack" (ngSubmit)="add()">
+        <label appField label="Nombre completo"><input name="name" [(ngModel)]="name" required minlength="2" maxlength="150" autocomplete="name" placeholder="Nombre y apellido" /></label>
+        <label appField label="Número de identificación"><input name="identification" [(ngModel)]="identification" required minlength="3" maxlength="40" placeholder="Cédula u otro documento" /></label>
+        <label appField label="Correo electrónico"><input name="email" [(ngModel)]="email" type="email" required maxlength="254" autocomplete="email" placeholder="persona@correo.com" /></label>
+        @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
+        <div class="modal-actions"><button class="btn btn--secondary" type="button" (click)="closeFamilyModal()" [disabled]="saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="saving()">{{ saving() ? 'Vinculando…' : 'Agregar al grupo familiar' }}</button></div>
+      </form>
+    </app-modal>
+  }
 </main>

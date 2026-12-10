@@ -1,8 +1,8 @@
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import type { PoolClient } from 'pg';
 import { database } from '../config/database.js';
-import { supabase } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'residente', 'mantenimiento', 'portero']);
 const spaceInput = z.object({
@@ -29,27 +29,16 @@ const decisionInput = z.object({
   decision: z.enum(['aprobada', 'rechazada']),
   motivo: z.string().trim().max(1000).nullable().optional(),
 });
+const cancelInput = z.object({ motivo: z.string().trim().min(2).max(500) });
 const availabilityInput = z.object({
   espacioId: z.string().regex(/^[1-9]\d{0,17}$/),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
 interface ActiveProfile { id: string; authId: string; nombre: string; rol: z.infer<typeof roles>; }
-class Problem extends Error { constructor(readonly status: number, message: string) { super(message); } }
 export const reservations = Router();
 
-reservations.use(async (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const token = req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) throw new Problem(401, 'Inicia sesión para continuar.');
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) throw new Problem(401, 'La sesión no es válida.');
-  const profile = await database.query(
-    'select id::text, nombre, rol from public.usuarios where auth_user_id=$1 and activo', [data.user.id]);
-  if (!profile.rowCount) throw new Problem(403, 'Tu cuenta está inactiva o no tiene perfil Gatherly.');
-  res.locals.profile = { ...profile.rows[0], authId: data.user.id } as ActiveProfile;
-  next();
-});
+reservations.use(requireSession({}));
 
 async function write<T>(profile: ActiveProfile, work: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await database.connect();
@@ -155,7 +144,7 @@ reservations.get('/requests', async (_req, res) => {
       s.nombre as espacio,case when ap.id is null then null else coalesce(nullif(t.nombre,''),t.codigo) || ' · ' || ap.codigo end as apartamento,
       u.nombre as solicitante,r.solicitante_id=$1::bigint as propia,
       lower(r.horario)::text as inicia_en,upper(r.horario)::text as termina_en,r.asistentes,
-      r.solicitada_en,r.estado,r.decision,r.motivo_decision
+      r.solicitada_en,r.estado,r.decision,r.motivo_decision,r.motivo_cancelacion,r.cancelada_en
     from public.reservas r join public.espacios_comunes s on s.id=r.espacio_id
     left join public.apartamentos ap on ap.id=r.apartamento_id left join public.torres t on t.id=ap.torre_id
     join public.usuarios u on u.id=r.solicitante_id
@@ -197,7 +186,7 @@ reservations.post('/requests', async (req, res) => {
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values ($1,'reservas',$2,'solicitar',$3)`, [profile.id,rows[0].id,{ espacioId:input.espacioId, apartamentoId:input.apartamentoId }]);
     await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,reserva_id)
-      select id,'reserva_solicitada',$2,$3 from public.usuarios where rol='administrador' and activo`,
+      select id,'reserva_solicitada',$1,$2 from public.usuarios where rol='administrador' and activo`,
       [`Nueva solicitud de reserva para ${profile.nombre}.`,rows[0].id]);
     return rows[0];
   });
@@ -264,11 +253,30 @@ reservations.put('/requests/:id/decision', async (req, res) => {
   res.json(row);
 });
 
-const errors: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (error instanceof Problem) res.status(error.status).json({ message: error.message });
-  else if (error instanceof z.ZodError) res.status(400).json({ message: 'Revisa los datos ingresados.' });
-  else if (error?.code === '23P01') res.status(409).json({ message: 'Ese horario se acaba de aprobar para otra solicitud. Recarga la lista y escoge otro horario.' });
-  else if (error?.code === '23505') res.status(409).json({ message: 'Ya existe un espacio con ese nombre.' });
-  else res.status(503).json({ message: 'No se pudo completar la operación. Inténtalo nuevamente.' });
-};
-reservations.use(errors);
+// CU-039: cancelar una reserva solicitada o aprobada antes de que empiece.
+// El residente cancela las suyas; el administrador, cualquiera.
+reservations.put('/requests/:id/cancel', async (req, res) => {
+  const profile = res.locals.profile as ActiveProfile;
+  if (profile.rol !== 'administrador') requireResident(profile);
+  const id = z.string().regex(/^[1-9]\d{0,17}$/).parse(req.params.id);
+  const { motivo } = cancelInput.parse(req.body);
+  const row = await write(profile, async db => {
+    const current = await db.query(`select solicitante_id::text,estado::text,lower(horario) <= now() as empezo
+      from public.reservas where id=$1 for update`, [id]);
+    const reservation = current.rows[0];
+    if (!reservation || (profile.rol !== 'administrador' && reservation.solicitante_id !== profile.id)) throw new Problem(404, 'No se encontró la reserva.');
+    if (!['solicitada', 'aprobada'].includes(reservation.estado)) throw new Problem(409, 'Solo se pueden cancelar reservas solicitadas o aprobadas.');
+    if (reservation.empezo) throw new Problem(409, 'La reserva ya empezó: no se puede cancelar.');
+    await db.query(`update public.reservas set estado='cancelada',cancelada_por=$2,cancelada_en=now(),motivo_cancelacion=$3 where id=$1`, [id, profile.id, motivo]);
+    if (reservation.solicitante_id !== profile.id) {
+      await db.query('insert into public.notificaciones(destinatario_id,tipo,mensaje,reserva_id) values ($1,$2,$3,$4)',
+        [reservation.solicitante_id, 'reserva_cancelada', `La administración canceló tu reserva: ${motivo}`, id]);
+    }
+    await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
+      values ($1,'reservas',$2,'cancelar',$3)`, [profile.id, id, { motivo, estadoAnterior: reservation.estado }]);
+    return { id, estado: 'cancelada', motivo_cancelacion: motivo };
+  });
+  res.json(row);
+});
+
+reservations.use(moduleErrors({ module: 'reservas', validation: 'Revisa los datos ingresados.', fallback: [503, 'No se pudo completar la operación. Inténtalo nuevamente.'], translate: e => e.code === '23P01' ? [409, 'Ese horario se acaba de aprobar para otra solicitud. Recarga la lista y escoge otro horario.'] : e.code === '23505' ? [409, 'Ya existe un espacio con ese nombre.'] : undefined }));

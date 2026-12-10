@@ -7,9 +7,12 @@ import { env } from './env.js';
 const configuredCa = env.DATABASE_SSL_CA_PATH
   ? [resolve(process.cwd(), env.DATABASE_SSL_CA_PATH), resolve(process.cwd(), '..', env.DATABASE_SSL_CA_PATH)].find(existsSync)
   : undefined;
-const ssl = configuredCa
-  ? { ca: readFileSync(configuredCa, 'utf8'), rejectUnauthorized: true }
-  : { rejectUnauthorized: true };
+// DATABASE_SSL=disable solo para el Supabase local de Docker, que no expone TLS.
+const ssl = env.DATABASE_SSL === 'disable'
+  ? false
+  : configuredCa
+    ? { ca: readFileSync(configuredCa, 'utf8'), rejectUnauthorized: true }
+    : { rejectUnauthorized: true };
 
 export const database = new Pool({
   host: env.DATABASE_HOST,

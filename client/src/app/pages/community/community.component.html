@@ -1,125 +1,117 @@
-<main class="community-page">
-  <header class="community-header">
-    <div class="community-topbar">
-      <button class="back-button" type="button" (click)="back.emit()">← Volver al inicio</button>
-      <div class="brand"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>{{ firstName }} · {{ profile.role }}</span></div>
-    </div>
-    <section class="hero">
-      <div><p class="eyebrow">CONVERSACIONES DEL CONJUNTO</p><h1>Comunidad</h1><p>Información oficial y conversaciones de quienes viven y trabajan aquí.</p></div>
-      <div class="hero-art" aria-hidden="true"><span>G</span><i></i><i></i><i></i></div>
-    </section>
-  </header>
+<main class="page-shell">
+  <app-page-header eyebrow="Conversaciones del conjunto" title="Comunidad" description="Información oficial y conversaciones de quienes viven y trabajan aquí." icon="message" [role]="profile.role" (back)="back.emit()">
+    @if (isAdmin && tab() === 'comunicados') { <button headerActions class="btn btn--light" type="button" (click)="openAnnouncement()"><app-icon name="plus" /> Nuevo comunicado</button> }
+    <app-tabs headerBelow label="Secciones de comunidad" [items]="[{ key: 'comunicados', label: 'Comunicados oficiales', icon: 'megaphone', count: announcements().length }, { key: 'foro', label: 'Novedades', icon: 'message', count: validPostCount() }]" [selected]="tab()" (selectedChange)="tab.set($any($event))" />
+  </app-page-header>
 
-  <nav class="community-tabs" aria-label="Secciones de comunidad">
-    <button type="button" [class.selected]="tab() === 'comunicados'" (click)="tab.set('comunicados')"><span>▣</span> Comunicados oficiales <small>{{ announcements().length }}</small></button>
-    <button type="button" [class.selected]="tab() === 'foro'" (click)="tab.set('foro')"><span>◎</span> Novedades <small>{{ validPostCount() }}</small></button>
-  </nav>
+  <div class="page-body narrow">
+    @if (error() && announcementMode() === 'closed') { <app-alert tone="danger">{{ error() }} <button alertAction class="btn btn--secondary btn--sm" type="button" (click)="reload()">Reintentar</button></app-alert> }
+    @if (notice()) { <app-alert tone="success">{{ notice() }}</app-alert> }
 
-  <section class="community-content">
-    @if (error()) { <div class="alert" role="alert"><span>{{ error() }}</span><button type="button" (click)="reload()">Reintentar</button></div> }
-    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
-    @if (loading()) { <div class="loading-card" role="status"><span class="loader"></span><p>Cargando publicaciones…</p></div> }
+    @if (loading()) { <app-loading>Cargando publicaciones…</app-loading> }
     @else if (tab() === 'comunicados') {
-      <div class="section-heading"><div><p class="eyebrow">VOZ DE LA ADMINISTRACIÓN</p><h2>Comunicados</h2><p>Mensajes oficiales del conjunto, segmentados según sus destinatarios.</p></div>
-        @if (isAdmin) { <button class="primary" type="button" (click)="openAnnouncement()">＋ Nuevo comunicado</button> }
-      </div>
-      @if (announcements().length) {
-        <div class="announcements-list">
-          @for (item of announcements(); track item.id) {
-            <article class="announcement-card" [class.unread]="!item.leido">
-              <div class="announcement-mark" aria-hidden="true">✦</div>
-              <div class="announcement-body">
-                <div class="announcement-meta"><span class="official-tag">COMUNICADO OFICIAL</span><time>{{ formatDate(item.publicado_en) }}</time></div>
-                <h3>{{ item.titulo }}</h3><p class="announcement-copy">{{ item.contenido }}</p>
-                <div class="audience"><span>Para {{ roleLabel(item.audiencia_rol) }} · {{ towerLabel(item.audiencia_torre_id) }}</span><span>Publicado por {{ item.autor }}</span></div>
-                <div class="announcement-actions">
-                  @if (!item.leido) { <button type="button" class="text-action" (click)="markRead(item)">Marcar como leído</button> } @else { <span class="read-label">✓ Leído</span> }
-                  @if (isAdmin) { <button type="button" class="text-action" (click)="editAnnouncement(item)">Editar</button><button type="button" class="text-action danger" [disabled]="saving()" (click)="archiveAnnouncement(item)">Archivar</button> }
-                </div>
-              </div>
-            </article>
-          }
-        </div>
-      } @else { <div class="empty-state"><span>▣</span><h3>Aún no hay comunicados</h3><p>Cuando la administración publique un aviso, lo verás aquí.</p></div> }
+      <app-section-title eyebrow="Voz de la administración" title="Comunicados" description="Mensajes oficiales del conjunto, segmentados según sus destinatarios." />
+      @for (item of announcements(); track item.id) {
+        <article class="card post" [class.post--unread]="!item.leido">
+          <header class="post__head">
+            <span class="post__mark" aria-hidden="true"><app-icon name="megaphone" /></span>
+            <div class="post__byline"><app-status-badge tone="info">Comunicado oficial</app-status-badge><span>{{ item.publicado_en | dateTime }}</span></div>
+            @if (!item.leido) { <app-status-badge tone="warning">Nuevo</app-status-badge> }
+          </header>
+          <h3>{{ item.titulo }}</h3>
+          <p class="post__copy">{{ item.contenido }}</p>
+          <p class="post__meta">Para {{ roleLabel(item.audiencia_rol) }} · {{ towerLabel(item.audiencia_torre_id) }} · Publicado por {{ item.autor }}</p>
+          <footer class="post__actions">
+            @if (!item.leido) { <button type="button" class="btn btn--secondary btn--sm" (click)="markRead(item)"><app-icon name="check" /> Marcar como leído</button> }
+            @else { <span class="muted"><app-icon name="circle-check" /> Leído</span> }
+            @if (isAdmin) {
+              <button type="button" class="btn btn--ghost btn--sm" (click)="editAnnouncement(item)"><app-icon name="pencil" /> Editar</button>
+              <button type="button" class="btn btn--ghost btn--sm danger-text" [disabled]="saving()" (click)="archiveAnnouncement(item)">Archivar</button>
+            }
+          </footer>
+        </article>
+      } @empty { <app-empty-state icon="megaphone" title="Aún no hay comunicados">Cuando la administración publique un aviso, lo verás aquí.</app-empty-state> }
     } @else {
-      <div class="section-heading"><div><p class="eyebrow">UN ESPACIO PARA PARTICIPAR</p><h2>Tablón de la comunidad</h2><p>Comparte una pregunta, actividad o recomendación. Las publicaciones se ven en todo el conjunto.</p></div><span class="community-guideline">Respeto y convivencia</span></div>
-      <section class="composer-card" aria-label="Crear publicación">
-        <div class="composer-avatar">{{ firstName.slice(0,1).toUpperCase() }}</div>
-        <form (ngSubmit)="publishPost()">
-          <div class="post-type-options" role="group" aria-label="Tipo de publicación">
+      <app-section-title eyebrow="Un espacio para participar" title="Tablón de la comunidad" description="Comparte una pregunta, actividad o recomendación. Las publicaciones se ven en todo el conjunto.">
+        <app-status-badge tone="teal">Respeto y convivencia</app-status-badge>
+      </app-section-title>
+
+      <section class="card composer" aria-label="Crear publicación">
+        <app-avatar [name]="profile.name" [size]="44" />
+        <form class="form-stack" (ngSubmit)="publishPost()">
+          <div class="choice-group types" role="group" aria-label="Tipo de publicación">
             @for (type of typeOptions; track type.value) {
-              <button class="post-type-option" [attr.data-type]="type.value" [class.selected]="postDraft.tipo === type.value" type="button" (click)="postDraft.tipo = type.value">
-                <span class="type-emoji" aria-hidden="true">{{ type.emoji }}</span><span><strong>{{ type.label }}</strong><small>{{ type.description }}</small></span>
+              <button class="type" [class.is-selected]="postDraft.tipo === type.value" [attr.aria-pressed]="postDraft.tipo === type.value" type="button" (click)="postDraft.tipo = type.value">
+                <span aria-hidden="true">{{ type.emoji }}</span><span><strong>{{ type.label }}</strong><small>{{ type.description }}</small></span>
               </button>
             }
           </div>
-          <div class="composer-fields">
-            <label class="sr-only" for="post-title">Título de la publicación</label><input id="post-title" name="titulo" [(ngModel)]="postDraft.titulo" maxlength="180" placeholder="Título de la publicación" required>
-          </div>
-          <label class="sr-only" for="post-content">Mensaje</label><textarea id="post-content" name="contenido" [(ngModel)]="postDraft.contenido" maxlength="5000" rows="3" placeholder="¿Qué te gustaría compartir con el conjunto?" required></textarea>
-          <div class="photo-picker-row">
+          <label appField label="Título de la publicación"><input name="titulo" [(ngModel)]="postDraft.titulo" maxlength="180" placeholder="Título de la publicación" required /></label>
+          <label appField label="Mensaje"><textarea name="contenido" [(ngModel)]="postDraft.contenido" maxlength="5000" rows="3" placeholder="¿Qué te gustaría compartir con el conjunto?" required></textarea></label>
+          <div class="composer__photos">
             @if (selectedPhotos.length < 2) {
-              <label class="photo-picker" for="post-photos"><span aria-hidden="true">📷</span> Añadir fotos <small>{{ selectedPhotos.length }}/2</small></label>
-              <input class="photo-input" id="post-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="selectPhotos($event)">
-            } @else { <span class="photo-limit-reached">✓ Ya agregaste las 2 fotos permitidas</span> }
-            <span class="photo-retention">Máximo 2 · Se borran a los 30 días; la publicación permanece.</span>
+              <label class="btn btn--secondary btn--sm"><input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="selectPhotos($event)" /><app-icon name="upload" /> Añadir fotos ({{ selectedPhotos.length }}/2)</label>
+            } @else { <app-status-badge tone="success">Ya agregaste las 2 fotos permitidas</app-status-badge> }
+            <span class="footnote">Máximo 2 · Se borran a los 30 días; la publicación permanece.</span>
           </div>
-          @if (selectedPhotos.length) {
-            <div class="photo-previews" aria-label="Fotos adjuntas">
-              @for (photo of selectedPhotos; track photo.id) {
-                <figure class="photo-preview"><img [src]="photo.previewUrl" [alt]="photo.name"><figcaption>{{ formatFileSize(photo.size) }}</figcaption>
-                  <button type="button" [attr.aria-label]="'Quitar ' + photo.name" (click)="removeSelectedPhoto(photo.id)">×</button>
-                </figure>
-              }
-            </div>
-          }
-          <div class="composer-footer"><span>Publicas como {{ firstName }} · {{ profile.role }}</span><button class="primary" type="submit" [disabled]="saving() || !postDraft.titulo.trim() || !postDraft.contenido.trim()">{{ saving() ? 'Publicando…' : 'Publicar' }}</button></div>
+          <app-photo-grid [photos]="selectedPhotoUrls" [removable]="true" alt="Foto adjunta" (remove)="removeSelectedPhoto(selectedPhotos[$event].id)" />
+          <div class="form-actions composer__foot"><span class="footnote">Publicas como {{ firstName }} · {{ roleName }}</span><button class="btn btn--primary" type="submit" [disabled]="saving() || !postDraft.titulo.trim() || !postDraft.contenido.trim()">{{ saving() ? 'Publicando…' : 'Publicar' }}</button></div>
         </form>
       </section>
-      <div class="feed-heading"><h3>Novedades recientes</h3><button type="button" class="refresh-button" (click)="reload()">↻ Actualizar</button></div>
-      @if (posts().length) {
-        <div class="feed-list">
-          @for (post of posts(); track post.id) {
-            <article class="post-card">
-              <header class="post-header"><div class="post-avatar">{{ post.autor.slice(0,1).toUpperCase() }}</div><div class="post-byline"><strong>{{ post.autor }}</strong><span>{{ formatDate(post.publicada_en) }}</span></div><span class="type-tag" [attr.data-type]="post.tipo"><span aria-hidden="true">{{ typeEmoji(post.tipo) }}</span>{{ typeLabel(post.tipo) }}</span>@if (post.propia || isAdmin) { <button type="button" class="more-button" [attr.aria-label]="'Archivar publicación de ' + post.autor" [disabled]="saving()" (click)="archivePost(post)">···</button> }</header>
-              <h3>{{ post.titulo }}</h3><p class="post-copy">{{ post.contenido }}</p>
-              @if (post.fotos.length) { <div class="post-photos" [class.single]="post.fotos.length === 1" aria-label="Fotos de la publicación">@for (photo of post.fotos; track photo.url) { <img [src]="photo.url" alt="Foto adjunta a la publicación" loading="lazy"> }</div> }
-              <div class="post-reactions" role="group" [attr.aria-label]="'Reacciones a ' + post.titulo">
-                @for (reaction of reactionOptions; track reaction.value) {
-                  <button type="button" class="reaction-button" [attr.data-reaction]="reaction.value"
-                    [class.selected]="post.mi_reaccion === reaction.value" [attr.aria-pressed]="post.mi_reaccion === reaction.value"
-                    [attr.aria-label]="reaction.label + ': ' + (post.reacciones[reaction.value] ?? 0)"
-                    [title]="reaction.label" [disabled]="saving()" (click)="setReaction(post, reaction.value)">
-                    <span aria-hidden="true">{{ reaction.emoji }}</span><small>{{ post.reacciones[reaction.value] ?? 0 }}</small>
-                  </button>
-                }
+
+      <app-section-title title="Novedades recientes"><button type="button" class="btn btn--secondary btn--sm" (click)="reload()"><app-icon name="refresh" /> Actualizar</button></app-section-title>
+      @for (post of posts(); track post.id) {
+        <article class="card post">
+          <header class="post__head">
+            <app-avatar [name]="post.autor" [size]="40" tone="soft" />
+            <div class="post__byline"><strong>{{ post.autor }}</strong><span>{{ post.publicada_en | dateTime }}</span></div>
+            <app-status-badge [tone]="typeTone(post.tipo)">{{ typeEmoji(post.tipo) }} {{ typeLabel(post.tipo) }}</app-status-badge>
+            @if (post.propia || isAdmin) { <button type="button" class="btn btn--ghost btn--sm danger-text" [attr.aria-label]="'Archivar publicación de ' + post.autor" [disabled]="saving()" (click)="archivePost(post)">Archivar</button> }
+          </header>
+          <h3>{{ post.titulo }}</h3>
+          <p class="post__copy">{{ post.contenido }}</p>
+          <app-photo-grid [photos]="post.fotos" alt="Foto adjunta a la publicación" />
+          <div class="reactions" role="group" [attr.aria-label]="'Reacciones a ' + post.titulo">
+            @for (reaction of reactionOptions; track reaction.value) {
+              <button type="button" class="reaction" [class.is-selected]="post.mi_reaccion === reaction.value" [attr.aria-pressed]="post.mi_reaccion === reaction.value" [attr.aria-label]="reaction.label + ': ' + (post.reacciones[reaction.value] ?? 0)" [title]="reaction.label" [disabled]="saving()" (click)="setReaction(post, reaction.value)">
+                <span aria-hidden="true">{{ reaction.emoji }}</span><small>{{ post.reacciones[reaction.value] ?? 0 }}</small>
+              </button>
+            }
+            <span class="footnote reactions__count"><app-icon name="message" /> {{ post.comentarios.length }} {{ post.comentarios.length === 1 ? 'comentario' : 'comentarios' }}</span>
+          </div>
+          <section class="comments" [attr.aria-label]="'Comentarios de ' + post.titulo">
+            @for (comment of post.comentarios; track comment.id) {
+              <div class="comment">
+                <app-avatar [name]="comment.autor" [size]="30" tone="soft" />
+                <div class="comment__body"><div><strong>{{ comment.autor }}</strong><time>{{ comment.publicado_en | dateTime }}</time></div><p>{{ comment.contenido }}</p></div>
+                @if (comment.propio || isAdmin) { <button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Quitar comentario" [disabled]="saving()" (click)="deleteComment(post, comment.id)"><app-icon name="x" /></button> }
               </div>
-              <div class="post-footer"><span>◷ {{ post.comentarios.length }} {{ post.comentarios.length === 1 ? 'comentario' : 'comentarios' }}</span></div>
-              <section class="comments" [attr.aria-label]="'Comentarios de ' + post.titulo">
-                @for (comment of post.comentarios; track comment.id) {
-                  <div class="comment"><span class="comment-avatar">{{ comment.autor.slice(0,1).toUpperCase() }}</span><div class="comment-content"><div><strong>{{ comment.autor }}</strong><time>{{ formatDate(comment.publicado_en) }}</time></div><p>{{ comment.contenido }}</p></div>@if (comment.propio || isAdmin) { <button type="button" class="delete-comment" aria-label="Quitar comentario" [disabled]="saving()" (click)="deleteComment(post, comment.id)">×</button> }</div>
-                }
-                <form class="comment-form" (ngSubmit)="publishComment(post)"><label class="sr-only" [for]="'comment-' + post.id">Escribe un comentario</label><input [id]="'comment-' + post.id" [name]="'comment-' + post.id" [(ngModel)]="commentDrafts[post.id]" maxlength="2000" placeholder="Escribe un comentario…"><button type="submit" [disabled]="saving() || !commentDrafts[post.id]?.trim()">Responder</button></form>
-              </section>
-            </article>
-          }
-        </div>
-      } @else { <div class="empty-state"><span>◎</span><h3>Inicia la conversación</h3><p>Las publicaciones de residentes, administración y equipo del conjunto aparecerán aquí.</p></div> }
+            }
+            <form class="comment-form" (ngSubmit)="publishComment(post)">
+              <label class="sr-only" [for]="'comment-' + post.id">Escribe un comentario</label>
+              <input class="input" [id]="'comment-' + post.id" [name]="'comment-' + post.id" [(ngModel)]="commentDrafts[post.id]" maxlength="2000" placeholder="Escribe un comentario…" />
+              <button class="btn btn--primary btn--sm" type="submit" [disabled]="saving() || !commentDrafts[post.id]?.trim()">Responder</button>
+            </form>
+          </section>
+        </article>
+      } @empty { <app-empty-state icon="message" title="Inicia la conversación">Las publicaciones de residentes, administración y equipo del conjunto aparecerán aquí.</app-empty-state> }
     }
-  </section>
+  </div>
 
   @if (announcementMode() !== 'closed') {
-    <div class="overlay" (click)="closeAnnouncement()"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="announcement-form-title" (click)="$event.stopPropagation()">
-      <div class="dialog-heading"><div><p class="eyebrow">PUBLICACIÓN OFICIAL</p><h2 id="announcement-form-title">{{ announcementMode() === 'create' ? 'Nuevo comunicado' : 'Editar comunicado' }}</h2></div><button type="button" class="close-button" aria-label="Cerrar" (click)="closeAnnouncement()">×</button></div>
-      <form (ngSubmit)="saveAnnouncement()"><fieldset [disabled]="saving()">
-        <label>Título<input name="titulo" [(ngModel)]="draft.titulo" maxlength="180" required></label>
-        <label>Contenido<textarea name="contenido" [(ngModel)]="draft.contenido" maxlength="10000" rows="6" required></textarea></label>
-        <div class="audience-fields"><label>Destinatarios<select name="audienciaRol" [(ngModel)]="draft.audienciaRol"><option [ngValue]="null">Todo el conjunto</option>@for (role of roleOptions; track role.value) { <option [ngValue]="role.value">{{ role.label }}</option> }</select></label>
-          <label>Torre<select name="audienciaTorreId" [(ngModel)]="draft.audienciaTorreId"><option [ngValue]="null">Todas las torres</option>@for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ tower.nombre }}</option> }</select></label></div>
-        <p class="dialog-hint">El comunicado se publica al guardar y queda disponible para la audiencia seleccionada.</p>
-        @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
-        <div class="dialog-actions"><button class="cancel-button" type="button" (click)="closeAnnouncement()">Cancelar</button><button class="primary" type="submit">{{ saving() ? 'Guardando…' : announcementMode() === 'create' ? 'Publicar comunicado' : 'Guardar versión' }}</button></div>
-      </fieldset></form>
-    </section></div>
+    <app-modal eyebrow="Publicación oficial" [title]="announcementMode() === 'create' ? 'Nuevo comunicado' : 'Editar comunicado'" description="El comunicado se publica al guardar y queda disponible para la audiencia seleccionada." size="lg" [closeDisabled]="saving()" (close)="closeAnnouncement()">
+      <form (ngSubmit)="saveAnnouncement()">
+        <fieldset class="form-stack plain-fieldset" [disabled]="saving()">
+          <label appField label="Título"><input name="titulo" [(ngModel)]="draft.titulo" maxlength="180" required /></label>
+          <label appField label="Contenido"><textarea name="contenido" [(ngModel)]="draft.contenido" maxlength="10000" rows="6" required></textarea></label>
+          <div class="form-grid">
+            <label appField label="Destinatarios"><select name="audienciaRol" [(ngModel)]="draft.audienciaRol"><option [ngValue]="null">Todo el conjunto</option>@for (role of roleOptions; track role.value) { <option [ngValue]="role.value">{{ role.label }}</option> }</select></label>
+            <label appField label="Torre"><select name="audienciaTorreId" [(ngModel)]="draft.audienciaTorreId"><option [ngValue]="null">Todas las torres</option>@for (tower of towers(); track tower.id) { <option [ngValue]="tower.id">{{ tower.nombre }}</option> }</select></label>
+          </div>
+          @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
+          <div class="modal-actions"><button class="btn btn--secondary" type="button" (click)="closeAnnouncement()">Cancelar</button><button class="btn btn--primary" type="submit">{{ saving() ? 'Guardando…' : announcementMode() === 'create' ? 'Publicar comunicado' : 'Guardar versión' }}</button></div>
+        </fieldset>
+      </form>
+    </app-modal>
   }
 </main>

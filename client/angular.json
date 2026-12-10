@@ -22,6 +22,11 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/inter/wght.css",
+              "src/styles/tokens.css",
+              "src/styles/base.css",
+              "src/styles/components.css",
+              "src/styles/auth.css",
               "src/styles.css"
             ]
           },
@@ -35,6 +40,17 @@
               "optimization": true,
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
+            },
+            "local": {
+              "optimization": false,
+              "sourceMap": true,
+              "serviceWorker": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -50,6 +66,9 @@
             },
             "production": {
               "buildTarget": "client:build:production"
+            },
+            "local": {
+              "buildTarget": "client:build:local"
             }
           },
           "defaultConfiguration": "development"

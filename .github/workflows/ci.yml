@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar tipos del servidor
+        run: npm run typecheck
+
+      - name: Compilar
+        run: npm run build
+
+      - name: Levantar Supabase local (migraciones y seed)
+        run: npx --yes supabase@3.6.0 start
+
+      - name: Generar .env para la base local
+        run: node scripts/local-env.mjs
+
+      - name: Pruebas del servidor
+        run: npm test
+
+      - name: Detener Supabase
+        if: always()
+        run: npx --yes supabase@3.6.0 stop --no-backup

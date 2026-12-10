@@ -1,43 +1,58 @@
-<main class="visits-page">
-  <header class="visits-header">
-    <div class="header-inner">
-      <button type="button" class="back-button" (click)="back.emit()" aria-label="Volver al inicio">← <span>Volver</span></button>
-      <a class="brand" href="/" aria-label="Gatherly"><img src="/images/Logo%20Gatherly.png" alt="Gatherly"><span>Tu conjunto, mejor conectado</span></a>
-      <span class="role-chip">Portería</span>
-    </div>
-  </header>
-  <section class="visits-hero">
-    <div><p class="eyebrow">CONTROL DE ACCESO</p><h1>Registro de visitas</h1><p>Registra a la persona y envía la solicitud de autorización al residente.</p></div>
-    <div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="13" width="48" height="39" rx="7"/><circle cx="23" cy="29" r="6"/><path d="M14 44c2-7 16-7 18 0M37 27h12M37 35h12M37 43h8"/></svg></div>
-  </section>
-  <div class="visits-content">
-    <section class="register-card">
-      <div class="section-heading"><span class="step">01</span><div><h2>Nueva solicitud</h2><p>Completa los datos de la visita y el apartamento que la recibirá.</p></div></div>
-      @if(loading()) { <div class="loading">Cargando torres y apartamentos…</div> }
-      @else if(!destinations().length) { <div class="empty-destinations"><strong>No hay apartamentos con residentes activos</strong><p>Cuando el administrador vincule residentes a sus apartamentos, aparecerán aquí para recibir solicitudes.</p></div> }
-      @else {
-        <form (ngSubmit)="submit()">
+<main class="page-shell">
+  <app-page-header eyebrow="Control de acceso" title="Registro de visitas" description="Registra a la persona y envía la solicitud de autorización al residente." icon="id-card" [role]="profile.role" (back)="back.emit()" />
+  <div class="page-body split">
+    <app-panel step="01" title="Nueva solicitud" description="Completa los datos de la visita y el apartamento que la recibirá.">
+      @if (loading()) { <app-loading>Cargando torres y apartamentos…</app-loading> }
+      @else if (!destinations().length) {
+        <app-empty-state icon="building" title="No hay apartamentos con residentes activos">Cuando el administrador vincule residentes a sus apartamentos, aparecerán aquí para recibir solicitudes.</app-empty-state>
+      } @else {
+        <form class="form-stack" (ngSubmit)="submit()">
           <div class="form-grid">
-            <label>Nombre del visitante<input name="visitorName" [(ngModel)]="visitorName" required minlength="2" maxlength="120" autocomplete="off" placeholder="Nombre y apellido"></label>
-            <label>Número de identificación<input name="identification" [(ngModel)]="identification" required minlength="3" maxlength="40" autocomplete="off" placeholder="Cédula, pasaporte u otro"></label>
-            <label>Torre / bloque<select name="tower" [(ngModel)]="selectedTower" (ngModelChange)="towerChanged()" required><option value="" disabled>Seleccionar torre o bloque</option>@for(tower of towers;track tower.id){<option [value]="tower.id">{{tower.name}}</option>}</select></label>
-            <label>Apartamento<select name="apartment" [(ngModel)]="selectedApartment" required [disabled]="!filteredDestinations.length"><option value="" disabled>Seleccionar apartamento</option>@for(item of filteredDestinations;track item.id){<option [value]="item.id">{{item.apartamento}} · {{item.residentes}}</option>}</select></label>
+            <label appField label="Nombre del visitante"><input name="visitorName" [(ngModel)]="visitorName" required minlength="2" maxlength="120" autocomplete="off" placeholder="Nombre y apellido" /></label>
+            <label appField label="Número de identificación"><input name="identification" [(ngModel)]="identification" required minlength="3" maxlength="40" autocomplete="off" placeholder="Cédula, pasaporte u otro" /></label>
+            <label appField label="Torre / bloque"><select name="tower" [(ngModel)]="selectedTower" (ngModelChange)="towerChanged()" required><option value="" disabled>Seleccionar torre o bloque</option>@for (tower of towers; track tower.id) { <option [value]="tower.id">{{ tower.name }}</option> }</select></label>
+            <label appField label="Apartamento"><select name="apartment" [(ngModel)]="selectedApartment" required [disabled]="!filteredDestinations.length"><option value="" disabled>Seleccionar apartamento</option>@for (item of filteredDestinations; track item.id) { <option [value]="item.id">{{ item.apartamento }} · {{ item.residentes }}</option> }</select></label>
           </div>
-          <div class="notice"><span>i</span><p>Al enviar, el residente recibirá una solicitud para autorizar o denegar el ingreso. La visita quedará pendiente mientras responde.</p></div>
-          @if(error()){<p class="feedback error" role="alert">{{error()}}</p>}
-          @if(success()){<p class="feedback success" role="status">{{success()}}</p>}
-          <button class="submit-button" type="submit" [disabled]="saving() || !destinations().length">{{saving()?'Enviando solicitud…':'Enviar solicitud al residente'}}<span>→</span></button>
+          <app-alert tone="info">Al enviar, el residente recibirá una solicitud en Gatherly. Si prefieres llamarlo, registra su respuesta con «Registrar llamada». Sin autorización no se puede registrar el ingreso.</app-alert>
+          @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
+          @if (success()) { <app-alert tone="success">{{ success() }}</app-alert> }
+          <button class="btn btn--primary btn--block" type="submit" [disabled]="saving() || !destinations().length">{{ saving() ? 'Enviando solicitud…' : 'Enviar solicitud al residente' }}<app-icon name="arrow-right" /></button>
         </form>
       }
-    </section>
+    </app-panel>
 
-    <section class="request-section">
-      <div class="section-heading list-heading"><span class="step">02</span><div><h2>Solicitudes recientes</h2><p>Seguimiento de las visitas que has registrado.</p></div><button class="refresh-button" type="button" (click)="load()" [disabled]="loading()">Actualizar</button></div>
-      @if(loading()){<div class="loading">Cargando solicitudes…</div>}
-      @else if(!requests().length){<div class="empty-list"><span>▤</span><strong>Aún no hay solicitudes</strong><p>Cuando registres una visita, podrás seguir aquí su estado.</p></div>}
-      @else {<div class="request-list">@for(request of requests();track request.id){
-        <article class="request-row"><div class="visitor-badge">{{request.visitante_nombre.slice(0,1).toUpperCase()}}</div><div class="request-info"><strong>{{request.visitante_nombre}}</strong><span>{{request.torre}} · Apartamento {{request.apartamento}} · ID {{request.identificacion}}</span><small>{{formatDate(request.solicitada_en)}}</small></div><span class="status" [class.approved]="request.decision==='autorizada'" [class.denied]="request.decision==='denegada'">{{statusLabel(request)}}</span></article>
-      }</div>}
-    </section>
+    <app-panel step="02" title="Solicitudes recientes" description="Seguimiento de las visitas que has registrado.">
+      <button panelActions class="btn btn--secondary btn--sm" type="button" (click)="load()" [disabled]="loading()">Actualizar</button>
+      @if (listError()) { <app-alert tone="danger">{{ listError() }}</app-alert> }
+      @if (listSuccess()) { <app-alert tone="success">{{ listSuccess() }}</app-alert> }
+      @if (loading()) { <app-loading>Cargando solicitudes…</app-loading> }
+      @else if (!requests().length) { <app-empty-state icon="clipboard" title="Aún no hay solicitudes">Cuando registres una visita, podrás seguir aquí su estado.</app-empty-state> }
+      @else {
+        @for (request of requests(); track request.id) {
+          <app-list-item [avatar]="request.visitante_nombre" [title]="request.visitante_nombre" [subtitle]="request.torre + ' · Apartamento ' + request.apartamento + ' · ID ' + request.identificacion" [meta]="(request.solicitada_en | dateTime)">
+            <app-status-badge itemEnd [tone]="statusTone(request)">{{ statusLabel(request) }}</app-status-badge>
+            @if (!request.decision) { <button type="button" class="btn btn--secondary btn--sm" (click)="openCall(request)" [disabled]="busyId() === request.id">Registrar llamada</button> }
+            @if (request.decision === 'autorizada' && !request.ingreso_en) { <button type="button" class="btn btn--primary btn--sm" (click)="registerEntry(request)" [disabled]="busyId() === request.id">Registrar ingreso</button> }
+            @if (request.ingreso_en && !request.salida_en) { <button type="button" class="btn btn--secondary btn--sm" (click)="registerExit(request)" [disabled]="busyId() === request.id">Registrar salida</button> }
+          </app-list-item>
+        }
+      }
+    </app-panel>
   </div>
+
+  @if (callFor(); as request) {
+    <app-modal eyebrow="Autorización por llamada" [title]="'Visita de ' + request.visitante_nombre" [description]="request.torre + ' · Apartamento ' + request.apartamento" [closeDisabled]="busyId() === request.id" (close)="closeCall()">
+      <form class="form-stack" (ngSubmit)="saveCall()">
+        <label appField label="¿Con quién hablaste?"><select name="callResident" [(ngModel)]="callResident" required><option value="" disabled>Seleccionar residente</option>@for (resident of callResidents(); track resident.id) { <option [value]="resident.id">{{ resident.nombre }}{{ resident.telefono ? ' · ' + resident.telefono : '' }}</option> }</select></label>
+        <fieldset class="choice-group">
+          <legend>Respuesta del residente</legend>
+          <label class="check"><input type="radio" name="callDecision" value="autorizada" [(ngModel)]="callDecision" /> Autoriza el ingreso</label>
+          <label class="check"><input type="radio" name="callDecision" value="denegada" [(ngModel)]="callDecision" /> No autoriza</label>
+        </fieldset>
+        @if (callDecision === 'denegada') { <label appField label="Motivo"><input name="callReason" [(ngModel)]="callReason" maxlength="500" placeholder="Lo que indicó el residente" /></label> }
+        @if (listError()) { <app-alert tone="danger">{{ listError() }}</app-alert> }
+        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeCall()">Cancelar</button><button type="submit" class="btn btn--primary" [disabled]="busyId() === request.id">Guardar respuesta</button></div>
+      </form>
+    </app-modal>
+  }
 </main>

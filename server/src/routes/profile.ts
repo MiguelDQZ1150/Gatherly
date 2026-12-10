@@ -1,25 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import type { PoolClient } from 'pg';
 import { database } from '../config/database.js';
-import { supabase } from '../config/supabase.js';
 
 const profileInput=z.object({nombre:z.string().trim().min(2).max(150),telefono:z.string().trim().max(30).regex(/^[+\d() .-]*$/)});
 interface ActiveProfile{id:string;authId:string;nombre:string;rol:string}
-class Problem extends Error{constructor(readonly status:number,message:string){super(message)}}
 export const profile=Router();
 
-profile.use(async(req,res,next)=>{
-  res.setHeader('Cache-Control','private, no-store');
-  const token=req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if(!token)throw new Problem(401,'Inicia sesión para continuar.');
-  const {data,error}=await supabase.auth.getUser(token);
-  if(error||!data.user)throw new Problem(401,'La sesión no es válida.');
-  const result=await database.query('select id::text,nombre,rol::text from public.usuarios where auth_user_id=$1 and activo',[data.user.id]);
-  if(!result.rowCount)throw new Problem(403,'Tu cuenta está inactiva o no tiene perfil Gatherly.');
-  res.locals.profile={...result.rows[0],authId:data.user.id} as ActiveProfile;
-  next();
-});
+profile.use(requireSession({}));
 
 profile.get('/',async(_req,res)=>{
   const current=res.locals.profile as ActiveProfile;
@@ -74,9 +63,4 @@ profile.put('/notifications/:id/read',async(req,res)=>{
   res.json(rows[0]);
 });
 
-profile.use((error:unknown,_req:unknown,res:import('express').Response,_next:unknown)=>{
-  if(error instanceof z.ZodError)return res.status(400).json({message:'Revisa el nombre y el formato del teléfono.'});
-  if(error instanceof Problem)return res.status(error.status).json({message:error.message});
-  console.error('Error en el perfil:',error);
-  return res.status(500).json({message:'No se pudo completar la operación del perfil.'});
-});
+profile.use(moduleErrors({ module: 'perfil', validation: 'Revisa el nombre y el formato del teléfono.', fallback: [500, 'No se pudo completar la operación del perfil.'] }));

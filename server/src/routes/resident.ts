@@ -1,26 +1,16 @@
 import {Router} from 'express';
 import {z} from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import type {PoolClient} from 'pg';
 import {database} from '../config/database.js';
-import {supabase,supabaseAdmin} from '../config/supabase.js';
+import {supabaseAdmin} from '../config/supabase.js';
 
 const decisionSchema=z.object({decision:z.enum(['autorizada','denegada']),motivo:z.string().trim().max(500).optional().default('')}).superRefine((value,ctx)=>{if(value.decision==='denegada'&&value.motivo.length<2)ctx.addIssue({code:'custom',path:['motivo'],message:'Escribe un motivo para denegar la visita.'})});
 const familySchema=z.object({nombre:z.string().trim().min(2).max(150),identificacion:z.string().trim().min(3).max(40).regex(/^[\p{L}0-9 .-]+$/u),correo:z.email().trim().toLowerCase().max(254)});
 interface ResidentProfile{id:string;authId:string;nombre:string}
-class Problem extends Error{constructor(readonly status:number,message:string){super(message)}}
 export const resident=Router();
 
-resident.use(async(req,res,next)=>{
-  res.setHeader('Cache-Control','private, no-store');
-  const token=req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if(!token)throw new Problem(401,'Inicia sesión para continuar.');
-  const {data,error}=await supabase.auth.getUser(token);
-  if(error||!data.user)throw new Problem(401,'La sesión no es válida.');
-  const result=await database.query("select id::text,nombre from public.usuarios where auth_user_id=$1 and activo and rol='residente'",[data.user.id]);
-  if(!result.rowCount)throw new Problem(403,'Esta sección está disponible solo para residentes activos.');
-  res.locals.profile={...result.rows[0],authId:data.user.id} as ResidentProfile;
-  next();
-});
+resident.use(requireSession({ roles: ['residente'], forbidden: 'Esta sección está disponible solo para residentes activos.' }));
 
 function linkedApartmentSql(apartmentParameter:string,residentParameter:string){
   return `(
@@ -176,10 +166,4 @@ resident.put('/visits/:visitId/decision',async(req,res)=>{
   }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
 });
 
-resident.use((error:unknown,_req:unknown,res:import('express').Response,_next:unknown)=>{
-  if(error instanceof z.ZodError)return res.status(400).json({message:'Revisa los campos ingresados y vuelve a intentarlo.'});
-  if(error instanceof Problem)return res.status(error.status).json({message:error.message});
-  if((error as {code?:string})?.code==='23505')return res.status(409).json({message:'Ya existe una persona con esa identificación en este apartamento.'});
-  console.error('Error en el portal de residentes:',error);
-  return res.status(500).json({message:'No se pudo completar la operación de residentes.'});
-});
+resident.use(moduleErrors({ module: 'residentes', validation: 'Revisa los campos ingresados y vuelve a intentarlo.', fallback: [500, 'No se pudo completar la operación de residentes.'], translate: e => e.code === '23505' ? [409, 'Ya existe una persona con esa identificación en este apartamento.'] : undefined }));

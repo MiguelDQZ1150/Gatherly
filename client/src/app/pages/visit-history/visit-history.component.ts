@@ -1,10 +1,13 @@
-import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
+import { UI } from '../../shared/ui';
 import {FormsModule} from '@angular/forms';
 import {VisitsService,type VisitHistoryRecord} from '../visits/visits.service';
 
-@Component({selector:'app-visit-history',standalone:true,imports:[FormsModule],templateUrl:'./visit-history.component.html',styleUrl:'./visit-history.component.css'})
+@Component({selector:'app-visit-history',standalone:true,imports: [...UI, FormsModule],templateUrl:'./visit-history.component.html'})
 export class VisitHistoryComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
+  /** Rol de quien consulta: el historial también lo abre la administración. */
+  @Input() role: string | null = 'portero';
   records=signal<VisitHistoryRecord[]>([]);loading=signal(true);error=signal('');
   search='';statusFilter='';dateFrom='';dateTo='';
   constructor(private readonly service:VisitsService){}
@@ -20,6 +23,5 @@ export class VisitHistoryComponent implements OnInit{
   }
   statusCode(record:VisitHistoryRecord){if(record.salida_en)return 'salida';if(record.ingreso_en)return 'ingreso';if(record.decision==='autorizada')return 'autorizada';if(record.decision==='denegada')return 'denegada';return 'pendiente'}
   statusLabel(record:VisitHistoryRecord){switch(this.statusCode(record)){case 'salida':return 'Salida registrada';case 'ingreso':return 'Ingreso registrado';case 'autorizada':return 'Autorizada · pendiente ingreso';case 'denegada':return 'Denegada';default:return 'Pendiente autorización'}}
-  formatDate(value:string|null){return value?new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'—'}
   localDate(value:string){const d=new Date(value);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 }

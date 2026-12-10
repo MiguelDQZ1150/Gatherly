@@ -1,10 +1,11 @@
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UI } from '../../shared/ui';
 import { HousingService, towerLabel, type Apartment, type Tower } from './housing.service';
 
 @Component({
   selector: 'app-housing',
-  imports: [FormsModule],
+  imports: [...UI, FormsModule],
   templateUrl: './housing.component.html',
   styleUrl: './housing.component.css',
 })

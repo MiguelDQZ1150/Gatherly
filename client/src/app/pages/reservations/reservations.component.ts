@@ -1,4 +1,6 @@
-import { Component, Input, OnInit, inject, output, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { UI, type Tone } from '../../shared/ui';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile } from '../../auth.service';
 import { type ReservableSpace, type ReservationApartment, type ReservationAvailability, type ReservationOccupancy, type ReservationRequest, ReservationsService } from './reservations.service';
@@ -6,7 +8,7 @@ import { type ReservableSpace, type ReservationApartment, type ReservationAvaila
 @Component({
   selector: 'app-reservations',
   standalone: true,
-  imports: [FormsModule],
+  imports: [...UI, FormsModule, NgTemplateOutlet],
   templateUrl: './reservations.component.html',
   styleUrl: './reservations.component.css',
 })
@@ -234,6 +236,28 @@ export class ReservationsComponent implements OnInit {
     this.reasonDraft = '';
   }
 
+  // CU-039: cancelación con motivo, antes de que la reserva empiece.
+  cancellingId = signal<string | null>(null);
+  cancelDraft = '';
+  canCancel(item: ReservationRequest) {
+    return ['solicitada', 'aprobada'].includes(item.estado) && new Date(item.inicia_en).getTime() > Date.now()
+      && (this.isAdmin || item.propia);
+  }
+  startCancel(item: ReservationRequest) { this.cancellingId.set(item.id); this.cancelDraft = ''; }
+  stopCancel() { this.cancellingId.set(null); this.cancelDraft = ''; }
+  async confirmCancel(item: ReservationRequest) {
+    if (this.saving() || this.cancelDraft.trim().length < 2) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.service.cancelRequest(item.id, this.cancelDraft.trim());
+      this.notice.set('Reserva cancelada.');
+      this.stopCancel();
+      await this.refreshRequests();
+    } catch (error) { this.error.set(this.errorText(error)); }
+    finally { this.saving.set(false); }
+  }
+
   cancelReject() { this.rejectingId.set(null); this.reasonDraft = ''; }
 
   async decide(item: ReservationRequest, decision: 'aprobada' | 'rechazada') {
@@ -271,12 +295,28 @@ export class ReservationsComponent implements OnInit {
     return start < new Date(occupancy.termina_en).getTime() && end > new Date(occupancy.inicia_en).getTime();
   }
 
+  readonly rejectingItem = computed(() => this.requests().find(item => item.id === this.rejectingId()) ?? null);
+  readonly cancellingItem = computed(() => this.requests().find(item => item.id === this.cancellingId()) ?? null);
+
+  statusTone(status: ReservationRequest['estado']): Tone {
+    return ({ solicitada: 'warning', aprobada: 'success', rechazada: 'danger', cancelada: 'neutral', finalizada: 'info' } as const)[status];
+  }
+
+  /** Quién reservó y los motivos, en una sola línea. */
+  requestMeta(item: ReservationRequest) {
+    const who = item.alcance === 'comunidad' ? (this.isAdmin ? 'Administración · Reserva para toda la comunidad' : 'Reserva de la administración · Comunidad') : this.isAdmin ? `${item.solicitante} · ${item.apartamento}` : item.apartamento;
+    return [
+      who + (item.asistentes ? ` · ${item.asistentes} asistentes` : ''),
+      item.motivo_reserva && `Actividad: ${item.motivo_reserva}`,
+      item.motivo_decision && `Motivo: ${item.motivo_decision}`,
+      item.motivo_cancelacion && `Cancelación: ${item.motivo_cancelacion}`,
+    ].filter(Boolean).join(' · ');
+  }
+
   statusLabel(status: ReservationRequest['estado']) {
     return { solicitada: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada', finalizada: 'Finalizada' }[status];
   }
 
-  formatDate(value: string) { return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(new Date(value)); }
-  formatTime(value: string) { return new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(new Date(value)); }
 
   private defaultDate() {
     const tomorrow = new Date();
