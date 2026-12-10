@@ -29,6 +29,7 @@ const decisionInput = z.object({
   decision: z.enum(['aprobada', 'rechazada']),
   motivo: z.string().trim().max(1000).nullable().optional(),
 });
+const cancelInput = z.object({ motivo: z.string().trim().min(2).max(500) });
 const availabilityInput = z.object({
   espacioId: z.string().regex(/^[1-9]\d{0,17}$/),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -143,7 +144,7 @@ reservations.get('/requests', async (_req, res) => {
       s.nombre as espacio,case when ap.id is null then null else coalesce(nullif(t.nombre,''),t.codigo) || ' · ' || ap.codigo end as apartamento,
       u.nombre as solicitante,r.solicitante_id=$1::bigint as propia,
       lower(r.horario)::text as inicia_en,upper(r.horario)::text as termina_en,r.asistentes,
-      r.solicitada_en,r.estado,r.decision,r.motivo_decision
+      r.solicitada_en,r.estado,r.decision,r.motivo_decision,r.motivo_cancelacion,r.cancelada_en
     from public.reservas r join public.espacios_comunes s on s.id=r.espacio_id
     left join public.apartamentos ap on ap.id=r.apartamento_id left join public.torres t on t.id=ap.torre_id
     join public.usuarios u on u.id=r.solicitante_id
@@ -185,7 +186,7 @@ reservations.post('/requests', async (req, res) => {
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values ($1,'reservas',$2,'solicitar',$3)`, [profile.id,rows[0].id,{ espacioId:input.espacioId, apartamentoId:input.apartamentoId }]);
     await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,reserva_id)
-      select id,'reserva_solicitada',$2,$3 from public.usuarios where rol='administrador' and activo`,
+      select id,'reserva_solicitada',$1,$2 from public.usuarios where rol='administrador' and activo`,
       [`Nueva solicitud de reserva para ${profile.nombre}.`,rows[0].id]);
     return rows[0];
   });
@@ -248,6 +249,32 @@ reservations.put('/requests/:id/decision', async (req, res) => {
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values ($1,'reservas',$2,$3,$4)`, [profile.id,id,input.decision,{ motivo }]);
     return { id, estado: input.decision, decision: input.decision, motivo_decision: motivo };
+  });
+  res.json(row);
+});
+
+// CU-039: cancelar una reserva solicitada o aprobada antes de que empiece.
+// El residente cancela las suyas; el administrador, cualquiera.
+reservations.put('/requests/:id/cancel', async (req, res) => {
+  const profile = res.locals.profile as ActiveProfile;
+  if (profile.rol !== 'administrador') requireResident(profile);
+  const id = z.string().regex(/^[1-9]\d{0,17}$/).parse(req.params.id);
+  const { motivo } = cancelInput.parse(req.body);
+  const row = await write(profile, async db => {
+    const current = await db.query(`select solicitante_id::text,estado::text,lower(horario) <= now() as empezo
+      from public.reservas where id=$1 for update`, [id]);
+    const reservation = current.rows[0];
+    if (!reservation || (profile.rol !== 'administrador' && reservation.solicitante_id !== profile.id)) throw new Problem(404, 'No se encontró la reserva.');
+    if (!['solicitada', 'aprobada'].includes(reservation.estado)) throw new Problem(409, 'Solo se pueden cancelar reservas solicitadas o aprobadas.');
+    if (reservation.empezo) throw new Problem(409, 'La reserva ya empezó: no se puede cancelar.');
+    await db.query(`update public.reservas set estado='cancelada',cancelada_por=$2,cancelada_en=now(),motivo_cancelacion=$3 where id=$1`, [id, profile.id, motivo]);
+    if (reservation.solicitante_id !== profile.id) {
+      await db.query('insert into public.notificaciones(destinatario_id,tipo,mensaje,reserva_id) values ($1,$2,$3,$4)',
+        [reservation.solicitante_id, 'reserva_cancelada', `La administración canceló tu reserva: ${motivo}`, id]);
+    }
+    await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
+      values ($1,'reservas',$2,'cancelar',$3)`, [profile.id, id, { motivo, estadoAnterior: reservation.estado }]);
+    return { id, estado: 'cancelada', motivo_cancelacion: motivo };
   });
   res.json(row);
 });
