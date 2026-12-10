@@ -5,7 +5,7 @@
   </div></header>
 
   <section class="directory" aria-labelledby="directory-title">
-    <div class="directory-heading"><div><h2 id="directory-title">{{ sectionTitle }}</h2><p>{{ sectionDescription }} · {{ visible().length }} resultados</p></div></div>
+    <div class="directory-heading"><div><h2 id="directory-title">{{ sectionTitle }}</h2><p>{{ sectionDescription }} · {{ visible().length }} {{ visible().length === 1 ? 'resultado' : 'resultados' }}</p></div></div>
     <div class="user-sections" role="tablist" aria-label="Tipo de usuario">
       <button type="button" role="tab" id="residents-tab" aria-controls="users-panel" [attr.aria-selected]="section()==='residents'" [class.active]="section()==='residents'" (click)="changeSection('residents')"><span>Residentes</span><small>{{ residentCount() }}</small></button>
       <button type="button" role="tab" id="staff-tab" aria-controls="users-panel" [attr.aria-selected]="section()==='staff'" [class.active]="section()==='staff'" (click)="changeSection('staff')"><span>Personal operativo</span><small>{{ operationalCount() }}</small></button>
@@ -46,7 +46,7 @@
               <th scope="row">{{ user.nombre }}</th><td>{{ user.numero_identificacion ? identificationLabel(user.tipo_identificacion) + ' · ' + user.numero_identificacion : 'Sin registrar' }}</td><td>{{ user.telefono || 'Sin registrar' }}</td><td>{{ user.correo }}</td>
               <td>{{ roleLabel(user.rol) }}</td><td><span class="status" [class.inactive]="!user.activo">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
               <td><div class="actions"><button type="button" (click)="startEdit(user)">Editar</button>
-                <button type="button" (click)="toggle(user)" [disabled]="saving()">{{ user.activo ? 'Desactivar' : 'Activar' }}</button></div></td>
+                <button type="button" [class.danger]="user.activo" (click)="toggle(user)" [disabled]="saving()">{{ user.activo ? 'Desactivar' : 'Activar' }}</button></div></td>
             </tr>
           } @empty { <tr><td colspan="7">No hay usuarios para esos filtros.</td></tr> }
         </tbody>

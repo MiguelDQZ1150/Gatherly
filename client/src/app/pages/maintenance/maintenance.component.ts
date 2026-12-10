@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile } from '../../auth.service';
 import { MaintenanceService, type MaintenanceLookups, type MaintenanceTask, type MaintenanceLog } from './maintenance.service';
@@ -284,4 +284,7 @@ export class MaintenanceComponent implements OnInit {
   taskTitle(task: MaintenanceTask) { return `${task.categoria} · ${task.ubicacion}`; }
   apartmentLabel(task: MaintenanceTask) { return task.apartamento ? `${task.torre ?? ''} · Apartamento ${task.apartamento}` : 'Zona común'; }
   photoPreview(dataUrl: string) { return dataUrl; }
+
+  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
+  @HostListener('document:keydown.escape') onEscape() { if (this.actionTaskId()) this.closeAction(); else if (this.logTaskId()) this.closeLog(); else if (this.createOpen()) this.closeCreate(); else if (this.reportOpen()) this.closeReport(); }
 }

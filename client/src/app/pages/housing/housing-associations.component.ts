@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HousingService, towerLabel, type Apartment, type ApartmentResident, type ResidentAccount, type Tower, type OccupancyHistoryEntry } from './housing.service';
 
@@ -241,4 +241,7 @@ export class HousingAssociationsComponent implements OnInit {
       this.modalError.set(error instanceof Error ? error.message : 'No se pudo vincular el residente.');
     } finally { this.saving.set(false); }
   }
+
+  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
+  @HostListener('document:keydown.escape') onEscape() { if (this.historyApartment()) this.closeHistory(); else if (this.endingApartment()) this.closeEnd(); else if (this.modalOpen()) this.closeAssociationModal(); }
 }

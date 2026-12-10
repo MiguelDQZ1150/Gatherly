@@ -246,8 +246,15 @@ tbody tr:nth-child(even) {
 }
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.4rem;
+}
+.actions button.danger {
+  border-color: #f0c2c2;
+  color: var(--color-danger);
+}
+.actions button.danger:hover:not(:disabled) {
+  background: var(--color-danger-bg);
 }
 .actions button {
   min-height: 36px;

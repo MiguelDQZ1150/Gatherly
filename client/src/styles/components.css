@@ -230,7 +230,7 @@ textarea.input {
 }
 
 /* ---------- Chips de estado ---------- */
-.status {
+.ui-status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -242,19 +242,19 @@ textarea.input {
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
-.status--info {
+.ui-status--info {
   background: var(--color-info-bg);
   color: var(--color-info);
 }
-.status--success {
+.ui-status--success {
   background: var(--color-success-bg);
   color: var(--color-success);
 }
-.status--warning {
+.ui-status--warning {
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
-.status--danger {
+.ui-status--danger {
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
@@ -271,7 +271,7 @@ textarea.input {
 }
 
 /* ---------- Estado vacío ---------- */
-.empty-state {
+.ui-empty {
   display: grid;
   justify-items: center;
   gap: var(--space-2);
@@ -279,7 +279,7 @@ textarea.input {
   color: var(--color-text-muted);
   text-align: center;
 }
-.empty-state strong {
+.ui-empty strong {
   color: var(--color-text);
   font-size: var(--text-md);
 }
@@ -294,7 +294,7 @@ textarea.input {
 }
 
 /* ---------- Alertas ---------- */
-.alert {
+.ui-alert {
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
@@ -302,11 +302,11 @@ textarea.input {
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
 }
-.alert--danger {
+.ui-alert--danger {
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
-.alert--success {
+.ui-alert--success {
   background: var(--color-success-bg);
   color: var(--color-success);
 }

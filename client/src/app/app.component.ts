@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { AuthService, type GatherlyProfile } from './auth.service';
+import { IconComponent, type IconName } from './shared/icon/icon.component';
 import { AccessDeniedComponent } from './pages/access-denied/access-denied.component';
 import { HomeComponent } from './pages/home/home.component';
 import { HousingMenuComponent } from './pages/housing/housing-menu.component';
@@ -50,7 +51,7 @@ function pageFromPath(path: string): GatherlyPage | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent, UsersComponent, CommunityComponent, ReservationsComponent, VisitsComponent, CorrespondenceComponent, VisitHistoryComponent, ProfileComponent, ResidentAccessComponent, ResidentVisitsComponent, ResidentCorrespondenceComponent, ResidentApartmentComponent, MaintenanceComponent],
+  imports: [IconComponent, AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent, UsersComponent, CommunityComponent, ReservationsComponent, VisitsComponent, CorrespondenceComponent, VisitHistoryComponent, ProfileComponent, ResidentAccessComponent, ResidentVisitsComponent, ResidentCorrespondenceComponent, ResidentApartmentComponent, MaintenanceComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -153,19 +154,19 @@ export class AppComponent implements OnInit, OnDestroy {
 
   clearMaintenanceReportIntent(): void { this.maintenanceReportOnOpen = false; }
 
-  get mobileNavigation() {
+  get mobileNavigation(): { key: string; label: string; icon: IconName }[] {
     switch (this.profile?.role) {
       case 'administrador': return [
-        { key:'home',label:'Inicio',icon:'⌂' },{ key:'users',label:'Usuarios',icon:'♙' },{ key:'housing',label:'Viviendas',icon:'▦' },{ key:'maintenance',label:'Mantenimiento',icon:'⚒' },{ key:'more',label:'Más',icon:'•••' },
+        { key:'home',label:'Inicio',icon:'home' },{ key:'users',label:'Usuarios',icon:'users' },{ key:'housing',label:'Viviendas',icon:'building' },{ key:'maintenance',label:'Mantenimiento',icon:'wrench' },{ key:'more',label:'Más',icon:'more' },
       ];
       case 'residente': return [
-        { key:'home',label:'Inicio',icon:'⌂' },{ key:'resident-access',label:'Visitas',icon:'♧' },{ key:'resident-apartment',label:'Apartamento',icon:'⌂' },{ key:'reservations',label:'Reservas',icon:'▦' },{ key:'more',label:'Más',icon:'•••' },
+        { key:'home',label:'Inicio',icon:'home' },{ key:'resident-access',label:'Visitas',icon:'door' },{ key:'resident-apartment',label:'Apartamento',icon:'home' },{ key:'reservations',label:'Reservas',icon:'calendar' },{ key:'more',label:'Más',icon:'more' },
       ];
       case 'mantenimiento': return [
-        { key:'home',label:'Inicio',icon:'⌂' },{ key:'maintenance',label:'Mis trabajos',icon:'⚒' },{ key:'maintenance-report',label:'Novedad',icon:'＋' },{ key:'community',label:'Comunidad',icon:'♧' },{ key:'more',label:'Más',icon:'•••' },
+        { key:'home',label:'Inicio',icon:'home' },{ key:'maintenance',label:'Mis trabajos',icon:'briefcase' },{ key:'maintenance-report',label:'Novedad',icon:'plus' },{ key:'community',label:'Comunidad',icon:'megaphone' },{ key:'more',label:'Más',icon:'more' },
       ];
       case 'portero': return [
-        { key:'porter-home',label:'Inicio',icon:'⌂' },{ key:'visits',label:'Visitas',icon:'▤' },{ key:'correspondence',label:'Paquetes',icon:'✉' },{ key:'visit-history',label:'Historial',icon:'◷' },{ key:'more',label:'Más',icon:'•••' },
+        { key:'porter-home',label:'Inicio',icon:'home' },{ key:'visits',label:'Visitas',icon:'clipboard' },{ key:'correspondence',label:'Paquetes',icon:'package' },{ key:'visit-history',label:'Historial',icon:'history' },{ key:'more',label:'Más',icon:'more' },
       ];
       default: return [];
     }

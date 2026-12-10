@@ -41,6 +41,6 @@
 }
 @if(profile && !['login','recovery','reset','access-denied','porter-home'].includes(page)){
   <nav class="app-bottom-nav" aria-label="Navegación principal">
-    @for(item of mobileNavigation;track item.key){<button type="button" class="app-bottom-nav-item" [class.active]="isMobileTabActive(item.key)" [attr.aria-current]="isMobileTabActive(item.key)?'page':null" (click)="navigateMobileTab(item.key)"><span aria-hidden="true">{{item.icon}}</span><small>{{item.label}}</small></button>}
+    @for(item of mobileNavigation;track item.key){<button type="button" class="app-bottom-nav-item" [class.active]="isMobileTabActive(item.key)" [attr.aria-current]="isMobileTabActive(item.key)?'page':null" (click)="navigateMobileTab(item.key)"><app-icon [name]="item.icon" /><small>{{item.label}}</small></button>}
   </nav>
 }

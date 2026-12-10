@@ -238,7 +238,8 @@
   font-weight: 400;
 }
 .maintenance-table-wrap {
-  overflow: auto;
+  /* Solo desplazamiento horizontal: el vertical lo lleva la página (antes había doble barra). */
+  overflow-x: auto;
   border-top: 1px solid #e1e9f3;
 }
 .maintenance-table {
@@ -969,10 +970,6 @@
   border-radius: var(--radius-md);
   box-shadow: inset 0 1px 2px #03173c05;
 }
-.maintenance-table-wrap {
-  max-height: calc(100vh - 25rem);
-  min-height: 16rem;
-}
 .maintenance-table thead {
   position: sticky;
   top: 0;
@@ -1043,10 +1040,6 @@
   .maintenance-filters {
     grid-template-columns: 1fr;
     padding: 0 0.85rem 0.8rem;
-  }
-  .maintenance-table-wrap {
-    max-height: none;
-    min-height: 0;
   }
   .maintenance-table {
     min-width: 68rem;

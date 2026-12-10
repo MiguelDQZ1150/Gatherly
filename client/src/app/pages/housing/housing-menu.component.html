@@ -5,18 +5,18 @@
   @default {
     <main class="housing">
       <header><div class="heading">
-        <button type="button" class="back" (click)="back.emit()">← Volver al inicio</button>
+        <button type="button" class="back" (click)="back.emit()"><app-icon name="arrow-left" /> Volver al inicio</button>
         <h1>Viviendas</h1>
       </div></header>
       <div class="workspace housing-menu-options">
         <button type="button" class="panel choice" (click)="mode.set('manual')">
-          <strong>Importación manual</strong><span>Registrar torres y apartamentos uno a uno</span>
+          <span class="choice-icon" aria-hidden="true"><app-icon name="pencil" [strokeWidth]="1.75" /></span><strong>Importación manual</strong><span>Registrar torres y apartamentos uno a uno</span>
         </button>
         <button type="button" class="panel choice" (click)="mode.set('bulk')">
-          <strong>Importación masiva</strong><span>Cargar viviendas desde Excel</span>
+          <span class="choice-icon" aria-hidden="true"><app-icon name="list" [strokeWidth]="1.75" /></span><strong>Importación masiva</strong><span>Cargar viviendas desde Excel</span>
         </button>
         <button type="button" class="panel choice" (click)="mode.set('associations')">
-          <strong>Asociar residentes</strong><span>Vincular cuentas de residentes con sus apartamentos</span>
+          <span class="choice-icon" aria-hidden="true"><app-icon name="users" [strokeWidth]="1.75" /></span><strong>Asociar residentes</strong><span>Vincular cuentas de residentes con sus apartamentos</span>
         </button>
       </div>
     </main>

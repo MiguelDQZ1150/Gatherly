@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
@@ -253,4 +253,7 @@ export class CommunityComponent implements OnInit, OnDestroy {
   formatFileSize(bytes: number) { return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`; }
   formatDate(value: string) { return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
   private errorText(error: unknown) { return error instanceof Error ? error.message : 'No se pudo completar la operación.'; }
+
+  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
+  @HostListener('document:keydown.escape') onEscape() { if (this.announcementMode() !== 'closed') this.closeAnnouncement(); }
 }

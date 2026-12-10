@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import readXlsxFile from 'read-excel-file';
 import { type ImportedUserInput, type ManagedUser, type UserInput, type UserRole, UsersService } from './users.service';
@@ -244,4 +244,7 @@ export class UsersComponent implements OnInit {
   private errorText(error: unknown) {
     return error instanceof Error ? error.message : 'No se pudo completar la operación.';
   }
+
+  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
+  @HostListener('document:keydown.escape') onEscape() { if (this.mode() !== 'closed' && !this.saving()) this.closeForm(); }
 }
