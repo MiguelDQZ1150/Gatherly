@@ -1,10 +1,10 @@
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router } from 'express';
 import { createClient } from '@supabase/supabase-js';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import { database } from '../config/database.js';
 import { env } from '../config/env.js';
-import { supabase } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'residente', 'mantenimiento', 'portero']);
 const identificationTypes = z.enum(['cc', 'ce', 'pasaporte', 'otro']);
@@ -35,21 +35,9 @@ const authAdmin = env.SUPABASE_SECRET_KEY ? createClient(env.SUPABASE_URL, env.S
   auth: { persistSession: false, autoRefreshToken: false },
 }).auth.admin : null;
 
-class Problem extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
-}
 export const users = Router();
 
-users.use(async (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const token = req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) throw new Problem(401, 'Inicia sesión para continuar.');
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) throw new Problem(401, 'La sesión no es válida.');
-  if (data.user.app_metadata.rol !== 'administrador') throw new Problem(403, 'Solo el administrador puede gestionar usuarios.');
-  res.locals.authId = data.user.id;
-  next();
-});
+users.use(requireSession({ roles: ['administrador'], forbidden: 'Solo el administrador puede gestionar usuarios.' }));
 
 async function withAdmin<T>(authId: string, write: boolean, work: (db: PoolClient, actor: string) => Promise<T>) {
   const db = await database.connect();
@@ -212,22 +200,14 @@ users.patch('/:id', async (req, res) => {
   res.json(row);
 });
 
-const errors: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof Problem) res.status(err.status).json({ message: err.message });
-  else if (err instanceof z.ZodError) {
-    const labels: Record<string, string> = {
-      nombre: 'nombre completo', tipo_identificacion: 'tipo de identificación',
-      numero_identificacion: 'número de identificación', telefono: 'número de contacto',
-      correo: 'correo electrónico', password: 'contraseña inicial', rol: 'rol', activo: 'estado de la cuenta', version: 'versión del usuario',
-    };
-    const invalidFields = [...new Set(err.issues.map(issue => labels[String(issue.path[0] ?? '')]).filter(Boolean))];
-    const message = invalidFields.length
-      ? `Revisa estos campos: ${invalidFields.join(', ')}.`
-      : 'Revisa los campos del formulario.';
-    res.status(400).json({ message });
-  }
-  else if (err?.code === '23505' && err?.constraint === 'usuarios_identificacion_unica') res.status(409).json({ message: 'Ya existe una cuenta con ese tipo y número de identificación.' });
-  else if (err?.code === '23505') res.status(409).json({ message: 'El correo ya está registrado.' });
-  else res.status(503).json({ message: 'No se pudo completar la operación. Inténtalo de nuevo.' });
+const fieldLabels: Record<string, string> = {
+  nombre: 'nombre completo', tipo_identificacion: 'tipo de identificación',
+  numero_identificacion: 'número de identificación', telefono: 'número de contacto',
+  correo: 'correo electrónico', password: 'contraseña inicial', rol: 'rol', activo: 'estado de la cuenta', version: 'versión del usuario',
 };
-users.use(errors);
+function invalidFieldsMessage(error: z.ZodError): string {
+  const invalidFields = [...new Set(error.issues.map(issue => fieldLabels[String(issue.path[0] ?? '')]).filter(Boolean))];
+  return invalidFields.length ? `Revisa estos campos: ${invalidFields.join(', ')}.` : 'Revisa los campos del formulario.';
+}
+
+users.use(moduleErrors({ module: 'usuarios', validation: invalidFieldsMessage, fallback: [503, 'No se pudo completar la operación. Inténtalo de nuevo.'], translate: e => e.code !== '23505' ? undefined : e.constraint === 'usuarios_identificacion_unica' ? [409, 'Ya existe una cuenta con ese tipo y número de identificación.'] : [409, 'El correo ya está registrado.'] }));

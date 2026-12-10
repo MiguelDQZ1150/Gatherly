@@ -1,8 +1,8 @@
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import type { PoolClient } from 'pg';
 import { database } from '../config/database.js';
-import { supabase } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'residente', 'mantenimiento', 'portero']);
 const spaceInput = z.object({
@@ -35,21 +35,9 @@ const availabilityInput = z.object({
 });
 
 interface ActiveProfile { id: string; authId: string; nombre: string; rol: z.infer<typeof roles>; }
-class Problem extends Error { constructor(readonly status: number, message: string) { super(message); } }
 export const reservations = Router();
 
-reservations.use(async (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const token = req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) throw new Problem(401, 'Inicia sesión para continuar.');
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) throw new Problem(401, 'La sesión no es válida.');
-  const profile = await database.query(
-    'select id::text, nombre, rol from public.usuarios where auth_user_id=$1 and activo', [data.user.id]);
-  if (!profile.rowCount) throw new Problem(403, 'Tu cuenta está inactiva o no tiene perfil Gatherly.');
-  res.locals.profile = { ...profile.rows[0], authId: data.user.id } as ActiveProfile;
-  next();
-});
+reservations.use(requireSession({}));
 
 async function write<T>(profile: ActiveProfile, work: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await database.connect();
@@ -264,11 +252,4 @@ reservations.put('/requests/:id/decision', async (req, res) => {
   res.json(row);
 });
 
-const errors: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (error instanceof Problem) res.status(error.status).json({ message: error.message });
-  else if (error instanceof z.ZodError) res.status(400).json({ message: 'Revisa los datos ingresados.' });
-  else if (error?.code === '23P01') res.status(409).json({ message: 'Ese horario se acaba de aprobar para otra solicitud. Recarga la lista y escoge otro horario.' });
-  else if (error?.code === '23505') res.status(409).json({ message: 'Ya existe un espacio con ese nombre.' });
-  else res.status(503).json({ message: 'No se pudo completar la operación. Inténtalo nuevamente.' });
-};
-reservations.use(errors);
+reservations.use(moduleErrors({ module: 'reservas', validation: 'Revisa los datos ingresados.', fallback: [503, 'No se pudo completar la operación. Inténtalo nuevamente.'], translate: e => e.code === '23P01' ? [409, 'Ese horario se acaba de aprobar para otra solicitud. Recarga la lista y escoge otro horario.'] : e.code === '23505' ? [409, 'Ya existe un espacio con ese nombre.'] : undefined }));

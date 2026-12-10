@@ -1,26 +1,15 @@
 import {Router} from 'express';
 import {z} from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import type {PoolClient} from 'pg';
 import {database} from '../config/database.js';
-import {supabase} from '../config/supabase.js';
 
 const relation=z.enum(['inquilino','propietario']);
 const inputSchema=z.object({residenteId:z.string().regex(/^[1-9]\d{0,17}$/),relacion:relation});
 interface AdminProfile{id:string;authId:string;}
-class Problem extends Error{constructor(readonly status:number,message:string){super(message)}}
 export const housing=Router();
 
-housing.use(async(req,res,next)=>{
-  res.setHeader('Cache-Control','private, no-store');
-  const token=req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if(!token)throw new Problem(401,'Inicia sesión para continuar.');
-  const {data,error}=await supabase.auth.getUser(token);
-  if(error||!data.user)throw new Problem(401,'La sesión no es válida.');
-  const profile=await database.query("select id::text from public.usuarios where auth_user_id=$1 and activo and rol='administrador'",[data.user.id]);
-  if(!profile.rowCount)throw new Problem(403,'Solo el administrador puede vincular residentes a apartamentos.');
-  res.locals.profile={id:profile.rows[0].id,authId:data.user.id} as AdminProfile;
-  next();
-});
+housing.use(requireSession({ roles: ['administrador'], forbidden: 'Solo el administrador puede vincular residentes a apartamentos.' }));
 
 housing.get('/residents',async(_req,res)=>{
   const {rows}=await database.query(`select id::text,nombre,tipo_identificacion,numero_identificacion,telefono,correo,
@@ -80,10 +69,4 @@ housing.post('/apartments/:apartmentId/resident',async(req,res)=>{
   }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
 });
 
-housing.use((error:unknown,_req:unknown,res:import('express').Response,_next:unknown)=>{
-  if(error instanceof z.ZodError)return res.status(400).json({message:'Revisa el residente y el tipo de vinculación.'});
-  if(error instanceof Problem)return res.status(error.status).json({message:error.message});
-  if((error as {code?:string})?.code==='23P01')return res.status(409).json({message:'Ya existe una ocupación vigente para ese apartamento.'});
-  console.error('Error al asociar una vivienda:',error);
-  return res.status(500).json({message:'No se pudo vincular el residente al apartamento.'});
-});
+housing.use(moduleErrors({ module: 'viviendas', validation: 'Revisa el residente y el tipo de vinculación.', fallback: [500, 'No se pudo vincular el residente al apartamento.'], translate: e => e.code === '23P01' ? [409, 'Ya existe una ocupación vigente para ese apartamento.'] : undefined }));

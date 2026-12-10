@@ -41,6 +41,11 @@ describe('permisos por rol', () => {
     });
   }
 
+  it('explica por qué se rechaza a un rol', async () => {
+    const res = await (await as('residente')).get('/admin-api/maintenance/tasks');
+    expect(res.body.message).toBe('Este módulo es exclusivo de administración y mantenimiento.');
+  });
+
   it('rechaza un token inválido', async () => {
     const res = await api().get('/admin-api/profile').set('Authorization', 'Bearer no-es-un-token');
     expect(res.status).toBe(401);

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import { database } from '../config/database.js';
-import { supabase } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'residente', 'mantenimiento', 'portero']);
 const requestInput = z.object({
@@ -10,20 +10,9 @@ const requestInput = z.object({
   apartamentoId: z.string().regex(/^[1-9]\d{0,17}$/),
 });
 interface ActiveProfile { id: string; authId: string; nombre: string; rol: z.infer<typeof roles>; }
-class Problem extends Error { constructor(readonly status: number, message: string) { super(message); } }
 export const visits = Router();
 
-visits.use(async (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const token = req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) throw new Problem(401, 'Inicia sesión para continuar.');
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) throw new Problem(401, 'La sesión no es válida.');
-  const result = await database.query('select id::text,nombre,rol from public.usuarios where auth_user_id=$1 and activo', [data.user.id]);
-  if (!result.rowCount) throw new Problem(403, 'Tu cuenta está inactiva o no tiene perfil Gatherly.');
-  res.locals.profile = { ...result.rows[0], authId: data.user.id } as ActiveProfile;
-  next();
-});
+visits.use(requireSession({}));
 
 function requirePorter(profile: ActiveProfile) {
   if (profile.rol !== 'portero') throw new Problem(403, 'Solo portería puede registrar solicitudes de visita.');
@@ -113,9 +102,4 @@ visits.post('/requests', async (req, res) => {
   } finally { db.release(); }
 });
 
-visits.use((error: unknown, _req: unknown, res: import('express').Response, _next: unknown) => {
-  if (error instanceof z.ZodError) return res.status(400).json({ message:'Revisa el nombre, número de identificación y apartamento.' });
-  if (error instanceof Problem) return res.status(error.status).json({ message:error.message });
-  console.error('Error en módulo de visitas:', error);
-  return res.status(500).json({ message:'No se pudo completar la operación de visitas.' });
-});
+visits.use(moduleErrors({ module: 'visitas', validation: 'Revisa el nombre, número de identificación y apartamento.', fallback: [500, 'No se pudo completar la operación de visitas.'] }));

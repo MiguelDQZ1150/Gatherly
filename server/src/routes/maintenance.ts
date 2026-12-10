@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { database } from '../config/database.js';
-import { supabase, supabaseAdmin } from '../config/supabase.js';
+import { supabaseAdmin } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'mantenimiento']);
 const logTypes = z.enum(['diagnostico', 'actividad', 'impedimento', 'resultado']);
@@ -22,7 +23,6 @@ const logInput = z.object({ tipo: logTypes, descripcion: z.string().trim().min(3
 const reviewInput = z.object({ decision: z.enum(['aprobar', 'devolver']), observaciones: z.string().trim().min(3).max(1200) });
 
 interface Profile { id: string; authId: string; nombre: string; rol: z.infer<typeof roles>; }
-class Problem extends Error { constructor(readonly status: number, message: string) { super(message); } }
 export const maintenance = Router();
 const photoBucket = 'img_mantenimiento';
 
@@ -63,17 +63,7 @@ async function signedPhoto(path: string): Promise<string|null> {
   return error ? null : data.signedUrl;
 }
 
-maintenance.use(async (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const token = req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) throw new Problem(401, 'Inicia sesión para continuar.');
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) throw new Problem(401, 'La sesión no es válida.');
-  const result = await database.query("select id::text,nombre,rol::text from public.usuarios where auth_user_id=$1 and activo and rol in ('administrador','mantenimiento')", [data.user.id]);
-  if (!result.rowCount) throw new Problem(403, 'Este módulo es exclusivo de administración y mantenimiento.');
-  res.locals.profile = { ...result.rows[0], authId: data.user.id } as Profile;
-  next();
-});
+maintenance.use(requireSession({ roles: ['administrador', 'mantenimiento'], forbidden: 'Este módulo es exclusivo de administración y mantenimiento.' }));
 
 async function withProfile<T>(profile: Profile, work: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await database.connect();
@@ -302,9 +292,4 @@ maintenance.post('/assignments/:id/review', async (req, res) => {
   res.json({ decision: input.decision });
 });
 
-maintenance.use((error: unknown, _req: unknown, res: import('express').Response, _next: unknown) => {
-  if (error instanceof Problem) return res.status(error.status).json({ message: error.message });
-  if (error instanceof z.ZodError) return res.status(400).json({ message: 'Revisa los datos del mantenimiento.' });
-  console.error('Error en mantenimiento:',error);
-  return res.status(500).json({ message: 'No se pudo completar la operación de mantenimiento.' });
-});
+maintenance.use(moduleErrors({ module: 'mantenimiento', validation: 'Revisa los datos del mantenimiento.', fallback: [500, 'No se pudo completar la operación de mantenimiento.'] }));

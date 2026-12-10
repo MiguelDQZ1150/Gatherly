@@ -1,9 +1,10 @@
-import { Router, type ErrorRequestHandler } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
+import { moduleErrors, Problem, requireSession } from '../http.js';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { database } from '../config/database.js';
-import { supabase, supabaseAdmin } from '../config/supabase.js';
+import { supabaseAdmin } from '../config/supabase.js';
 
 const roles = z.enum(['administrador', 'residente', 'mantenimiento', 'portero']);
 const postTypes = z.enum(['general', 'pregunta', 'actividad', 'recomendacion']);
@@ -25,21 +26,9 @@ const commentInput = z.object({ contenido: z.string().trim().min(1).max(2000) })
 const reactionInput = z.object({ reaccion: reactionTypes.nullable() });
 
 interface ActiveProfile { id: string; authId: string; nombre: string; rol: z.infer<typeof roles>; }
-class Problem extends Error { constructor(readonly status: number, message: string) { super(message); } }
 export const community = Router();
 
-community.use(async (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const token = req.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) throw new Problem(401, 'Inicia sesión para continuar.');
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) throw new Problem(401, 'La sesión no es válida.');
-  const profile = await database.query(
-    'select id::text, nombre, rol from public.usuarios where auth_user_id=$1 and activo', [data.user.id]);
-  if (!profile.rowCount) throw new Problem(403, 'Tu cuenta está inactiva o no tiene perfil Gatherly.');
-  res.locals.profile = { ...profile.rows[0], authId: data.user.id } as ActiveProfile;
-  next();
-});
+community.use(requireSession({}));
 
 async function write<T>(profile: ActiveProfile, work: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await database.connect();
@@ -339,10 +328,4 @@ community.delete('/posts/:postId/comments/:commentId', async (req, res) => {
   res.json({ deleted: true });
 });
 
-const errors: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (error instanceof Problem) res.status(error.status).json({ message: error.message });
-  else if (error instanceof z.ZodError) res.status(400).json({ message: 'Revisa los datos ingresados.' });
-  else if (error?.code === '23503') res.status(400).json({ message: 'La audiencia seleccionada no está disponible.' });
-  else res.status(503).json({ message: 'No se pudo completar la operación. Inténtalo nuevamente.' });
-};
-community.use(errors);
+community.use(moduleErrors({ module: 'comunidad', validation: 'Revisa los datos ingresados.', fallback: [503, 'No se pudo completar la operación. Inténtalo nuevamente.'], translate: e => e.code === '23503' ? [400, 'La audiencia seleccionada no está disponible.'] : undefined }));
