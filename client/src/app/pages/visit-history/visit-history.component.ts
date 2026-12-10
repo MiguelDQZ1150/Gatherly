@@ -1,10 +1,9 @@
 import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
-import { IconComponent } from '../../shared/icon/icon.component';
-import { BrandComponent } from '../../shared/brand/brand.component';
+import { UI } from '../../shared/ui';
 import {FormsModule} from '@angular/forms';
 import {VisitsService,type VisitHistoryRecord} from '../visits/visits.service';
 
-@Component({selector:'app-visit-history',standalone:true,imports: [BrandComponent, IconComponent, FormsModule],templateUrl:'./visit-history.component.html',styleUrl:'./visit-history.component.css'})
+@Component({selector:'app-visit-history',standalone:true,imports: [...UI, FormsModule],templateUrl:'./visit-history.component.html'})
 export class VisitHistoryComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   /** Rol de quien consulta: el historial también lo abre la administración. */

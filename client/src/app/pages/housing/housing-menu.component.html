@@ -3,21 +3,14 @@
   @case ('bulk') { <app-housing-import (back)="mode.set('menu')" /> }
   @case ('associations') { <app-housing-associations (back)="mode.set('menu')" /> }
   @default {
-    <main class="housing">
-      <header><div class="heading">
-        <button type="button" class="back" (click)="back.emit()"><app-icon name="arrow-left" /> Volver al inicio</button>
-        <h1>Viviendas</h1>
-      </div></header>
-      <div class="workspace housing-menu-options">
-        <button type="button" class="panel choice" (click)="mode.set('manual')">
-          <span class="choice-icon" aria-hidden="true"><app-icon name="pencil" [strokeWidth]="1.75" /></span><strong>Importación manual</strong><span>Registrar torres y apartamentos uno a uno</span>
-        </button>
-        <button type="button" class="panel choice" (click)="mode.set('bulk')">
-          <span class="choice-icon" aria-hidden="true"><app-icon name="list" [strokeWidth]="1.75" /></span><strong>Importación masiva</strong><span>Cargar viviendas desde Excel</span>
-        </button>
-        <button type="button" class="panel choice" (click)="mode.set('associations')">
-          <span class="choice-icon" aria-hidden="true"><app-icon name="users" [strokeWidth]="1.75" /></span><strong>Asociar residentes</strong><span>Vincular cuentas de residentes con sus apartamentos</span>
-        </button>
+    <main class="page-shell">
+      <app-page-header eyebrow="Administración" title="Viviendas" description="Registra torres y apartamentos y vincula a cada residente con su vivienda." icon="building" role="administrador" (back)="back.emit()" />
+      <div class="page-body">
+        <div class="grid-3">
+          <button appNavCard icon="pencil" cardTitle="Importación manual" description="Registrar torres y apartamentos uno a uno" (click)="mode.set('manual')"></button>
+          <button appNavCard icon="upload" tone="teal" cardTitle="Importación masiva" description="Cargar viviendas desde Excel" (click)="mode.set('bulk')"></button>
+          <button appNavCard icon="link" tone="success" cardTitle="Asociar residentes" description="Vincular cuentas de residentes con sus apartamentos" (click)="mode.set('associations')"></button>
+        </div>
       </div>
     </main>
   }

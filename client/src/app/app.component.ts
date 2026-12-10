@@ -166,7 +166,7 @@ export class AppComponent implements OnInit, OnDestroy {
         { key:'home',label:'Inicio',icon:'home' },{ key:'maintenance',label:'Mis trabajos',icon:'briefcase' },{ key:'maintenance-report',label:'Novedad',icon:'plus' },{ key:'community',label:'Comunidad',icon:'megaphone' },{ key:'more',label:'Más',icon:'more' },
       ];
       case 'portero': return [
-        { key:'porter-home',label:'Inicio',icon:'home' },{ key:'visits',label:'Visitas',icon:'clipboard' },{ key:'correspondence',label:'Paquetes',icon:'package' },{ key:'visit-history',label:'Historial',icon:'history' },{ key:'more',label:'Más',icon:'more' },
+        { key:'porter-home',label:'Inicio',icon:'home' },{ key:'visits',label:'Visitas',icon:'id-card' },{ key:'correspondence',label:'Paquetes',icon:'package' },{ key:'visit-history',label:'Historial',icon:'history' },{ key:'more',label:'Más',icon:'more' },
       ];
       default: return [];
     }

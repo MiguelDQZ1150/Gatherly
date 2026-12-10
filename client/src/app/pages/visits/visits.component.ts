@@ -1,11 +1,10 @@
 import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
-import { IconComponent } from '../../shared/icon/icon.component';
-import { BrandComponent } from '../../shared/brand/brand.component';
+import { UI, type Tone } from '../../shared/ui';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile } from '../../auth.service';
 import { VisitsService, type VisitDestination, type VisitRequest, type VisitResident } from './visits.service';
 
-@Component({selector:'app-visits',standalone:true,imports: [BrandComponent, IconComponent, FormsModule],templateUrl:'./visits.component.html',styleUrl:'./visits.component.css'})
+@Component({selector:'app-visits',standalone:true,imports: [...UI, FormsModule],templateUrl:'./visits.component.html'})
 export class VisitsComponent implements OnInit {
   @Input({required:true}) profile!:GatherlyProfile;
   @Output() back=new EventEmitter<void>();
@@ -85,6 +84,13 @@ export class VisitsComponent implements OnInit {
     try{await this.service[action](request.id);this.listSuccess.set(message);await this.load();}
     catch(error){this.listError.set(error instanceof Error?error.message:'No se pudo actualizar la visita.');}
     finally{this.busyId.set('');}
+  }
+  statusTone(request:VisitRequest):Tone{
+    if(request.salida_en)return 'neutral';
+    if(request.ingreso_en)return 'success';
+    if(request.decision==='autorizada')return 'info';
+    if(request.decision==='denegada')return 'danger';
+    return 'warning';
   }
   statusLabel(request:VisitRequest){
     if(request.salida_en)return 'Salió';

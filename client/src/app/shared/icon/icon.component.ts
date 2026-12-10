@@ -105,6 +105,34 @@ const ICONS = {
     { path: 'm15 5 4 4' },
   ],
   lock: [{ rect: [3, 11, 18, 11, 2] }, { path: 'M7 11V7a5 5 0 0 1 10 0v4' }],
+  'id-card': [
+    { path: 'M16 10h2' },
+    { path: 'M16 14h2' },
+    { path: 'M6.17 15a3 3 0 0 1 5.66 0' },
+    { circle: [9, 11, 2] },
+    { rect: [2, 5, 20, 14, 2] },
+  ],
+  'file-clock': [
+    { path: 'M16 22h2a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3' },
+    { path: 'M14 2v4a2 2 0 0 0 2 2h4' },
+    { circle: [8, 16, 6] },
+    { path: 'M9.5 17.5 8 16.25V14' },
+  ],
+  upload: [{ path: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { path: 'm17 8-5-5-5 5' }, { path: 'M12 3v12' }],
+  download: [{ path: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { path: 'm7 10 5 5 5-5' }, { path: 'M12 15V3' }],
+  link: [
+    { path: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' },
+    { path: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' },
+  ],
+  'play-circle': [{ circle: [12, 12, 10] }, { path: 'm10 8 6 4-6 4Z' }],
+  'scan-search': [
+    { path: 'M3 7V5a2 2 0 0 1 2-2h2' },
+    { path: 'M17 3h2a2 2 0 0 1 2 2v2' },
+    { path: 'M21 17v2a2 2 0 0 1-2 2h-2' },
+    { path: 'M7 21H5a2 2 0 0 1-2-2v-2' },
+    { circle: [12, 12, 3] },
+    { path: 'm16 16-1.9-1.9' },
+  ],
   menu: [{ path: 'M4 12h16' }, { path: 'M4 6h16' }, { path: 'M4 18h16' }],
 } satisfies Record<string, Shape[]>;
 

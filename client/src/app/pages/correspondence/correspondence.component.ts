@@ -1,12 +1,11 @@
 import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
-import { IconComponent } from '../../shared/icon/icon.component';
-import { BrandComponent } from '../../shared/brand/brand.component';
+import { UI } from '../../shared/ui';
 import {FormsModule} from '@angular/forms';
 import type {GatherlyProfile} from '../../auth.service';
 import {CorrespondenceService,type CorrespondenceDestination,type CorrespondenceItem,type CorrespondenceReceipt} from './correspondence.service';
 import {SignaturePadComponent} from './signature-pad.component';
 
-@Component({selector:'app-correspondence',standalone:true,imports: [BrandComponent, IconComponent, FormsModule,SignaturePadComponent],templateUrl:'./correspondence.component.html',styleUrl:'./correspondence.component.css'})
+@Component({selector:'app-correspondence',standalone:true,imports: [...UI, FormsModule, SignaturePadComponent],templateUrl:'./correspondence.component.html',styleUrl:'./correspondence.component.css'})
 export class CorrespondenceComponent implements OnInit{
   @Input({required:true}) profile!:GatherlyProfile;
   @Output() back=new EventEmitter<void>();
@@ -18,6 +17,7 @@ export class CorrespondenceComponent implements OnInit{
   constructor(private readonly service:CorrespondenceService){}
   ngOnInit(){void this.load()}
   get filteredDestinations(){return this.destinations().filter(item=>item.torre_id===this.selectedTower)}
+  get deliveryItem(){return this.deliveryId?this.items().find(item=>item.id===this.deliveryId)??null:null}
   get pendingCount(){return this.items().filter(item=>!item.entregada_en).length}
   async load(){
     this.loading.set(true);this.error.set('');
@@ -42,6 +42,6 @@ export class CorrespondenceComponent implements OnInit{
     catch(error){this.deliveryError.set(error instanceof Error?error.message:'No se pudo registrar la entrega.')}
     finally{this.saving.set(false)}
   }
-  async toggleReceipt(item:CorrespondenceItem){if(this.receipt()?.id===item.id){this.receipt.set(null);return}this.receipt.set(null);this.receiptLoading.set(true);this.deliveryError.set('');try{this.receipt.set(await this.service.receipt(item.id))}catch(error){this.deliveryError.set(error instanceof Error?error.message:'No se pudo cargar el comprobante.')}finally{this.receiptLoading.set(false)}}
+  async toggleReceipt(item:CorrespondenceItem){if(this.receipt()?.id===item.id){this.receipt.set(null);return}this.receipt.set(null);this.receiptLoading.set(true);this.error.set('');try{this.receipt.set(await this.service.receipt(item.id))}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo cargar el comprobante.')}finally{this.receiptLoading.set(false)}}
   formatDate(value:string){return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value))}
 }

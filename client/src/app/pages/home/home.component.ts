@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
-import { BrandComponent } from '../../shared/brand/brand.component';
-import { IconComponent, type IconName } from '../../shared/icon/icon.component';
+import { type IconName } from '../../shared/icon/icon.component';
+import { UI, type Tone } from '../../shared/ui';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
 import { ResidentService } from '../resident/resident.service';
 
@@ -8,12 +8,13 @@ interface HomeModule {
   title: string;
   description: string;
   icon: IconName;
-  tone: string;
+  tone: Tone;
 }
 
 @Component({
   selector: 'app-home',
-  standalone:true,imports:[BrandComponent, IconComponent],
+  standalone: true,
+  imports: [...UI],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
@@ -74,24 +75,24 @@ export class HomeComponent implements OnInit {
   get homeModules(): HomeModule[] {
     const byRole: Record<Exclude<GatherlyRole, 'portero'>, HomeModule[]> = {
       administrador: [
-        { title: 'Usuarios', description: 'Cuentas, roles y permisos', icon: 'users', tone: 'blue' },
-        { title: 'Viviendas', description: 'Torres, apartamentos y vínculos', icon: 'building', tone: 'sky' },
-        { title: 'Mantenimiento', description: 'Asigna y verifica trabajos', icon: 'wrench', tone: 'green' },
-        { title: 'Reservas', description: 'Aprueba espacios comunes', icon: 'calendar', tone: 'cyan' },
-        { title: 'Visitas', description: 'Historial de ingresos y salidas', icon: 'door', tone: 'sky' },
-        { title: 'Comunidad', description: 'Comunicados y novedades', icon: 'megaphone', tone: 'blue' },
+        { title: 'Usuarios', description: 'Cuentas, roles y permisos', icon: 'users', tone: 'info' },
+        { title: 'Viviendas', description: 'Torres, apartamentos y vínculos', icon: 'building', tone: 'info' },
+        { title: 'Mantenimiento', description: 'Asigna y verifica trabajos', icon: 'wrench', tone: 'success' },
+        { title: 'Reservas', description: 'Aprueba espacios comunes', icon: 'calendar', tone: 'teal' },
+        { title: 'Visitas', description: 'Historial de ingresos y salidas', icon: 'door', tone: 'info' },
+        { title: 'Comunidad', description: 'Comunicados y novedades', icon: 'megaphone', tone: 'info' },
       ],
       residente: [
-        { title: 'Visitas', description: this.pendingVisitCount() || this.pendingCorrespondenceCount() ? `${this.pendingVisitCount()} por autorizar · ${this.pendingCorrespondenceCount()} paquetes` : 'Visitas y correspondencia', icon: 'door', tone: 'blue' },
-        { title: 'Mi apartamento', description: this.apartmentSummary() || 'Vivienda y grupo familiar', icon: 'home', tone: 'sky' },
-        { title: 'Reservas', description: 'Espacios comunes del conjunto', icon: 'calendar', tone: 'blue' },
-        { title: 'Comunidad', description: 'Noticias, avisos y actividades', icon: 'megaphone', tone: 'sky' },
-        { title: 'Servicios', description: 'Información y gestiones del conjunto', icon: 'grid', tone: 'cyan' },
+        { title: 'Visitas', description: this.pendingVisitCount() || this.pendingCorrespondenceCount() ? `${this.pendingVisitCount()} por autorizar · ${this.pendingCorrespondenceCount()} paquetes` : 'Visitas y correspondencia', icon: 'door', tone: 'info' },
+        { title: 'Mi apartamento', description: this.apartmentSummary() || 'Vivienda y grupo familiar', icon: 'home', tone: 'info' },
+        { title: 'Reservas', description: 'Espacios comunes del conjunto', icon: 'calendar', tone: 'info' },
+        { title: 'Comunidad', description: 'Noticias, avisos y actividades', icon: 'megaphone', tone: 'info' },
+        { title: 'Servicios', description: 'Información y gestiones del conjunto', icon: 'grid', tone: 'teal' },
       ],
       mantenimiento: [
-        { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: 'briefcase', tone: 'green' },
-        { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: 'alert', tone: 'sky' },
-        { title: 'Comunidad', description: 'Comunicados y publicaciones', icon: 'megaphone', tone: 'cyan' },
+        { title: 'Mis trabajos', description: 'Órdenes asignadas y pendientes', icon: 'briefcase', tone: 'success' },
+        { title: 'Novedades', description: 'Reporta riesgos o hallazgos', icon: 'alert', tone: 'info' },
+        { title: 'Comunidad', description: 'Comunicados y publicaciones', icon: 'megaphone', tone: 'teal' },
       ],
     };
     const role = this.profile.role;

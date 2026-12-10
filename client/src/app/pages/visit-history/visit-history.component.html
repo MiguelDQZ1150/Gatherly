@@ -1,21 +1,50 @@
-<main class="history-page">
-  <header class="history-header"><div class="header-inner"><button type="button" class="back-button" (click)="back.emit()"><app-icon name="arrow-left" /> <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><app-brand tone="dark" [size]="30" /></a><span class="role-chip">{{ role === 'administrador' ? 'Administración' : 'Portería' }}</span></div></header>
-  <section class="history-hero"><div><p class="eyebrow">CONTROL DE ACCESO</p><h1>Historial de visitas</h1><p>Consulta las solicitudes de acceso y el estado de cada visita registrada.</p></div><div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M13 8h31l8 8v40H13zM43 8v10h10M21 27h22M21 35h14"/><circle cx="42" cy="44" r="10"/><path d="M42 39v6l4 2"/></svg></div></section>
-  <section class="history-content">
-    <div class="history-toolbar"><div class="heading"><div><h2>Registro de movimientos</h2><p>{{filtered.length}} de {{records().length}} registros</p></div><button type="button" class="refresh-button" (click)="load()" [disabled]="loading()">{{loading()?'Actualizando…':'Actualizar'}}</button></div>
-      <div class="filters"><label class="search-field"><span aria-hidden="true">⌕</span><input name="search" [(ngModel)]="search" placeholder="Buscar visitante, identificación, torre…"></label><label>Estado<select name="statusFilter" [(ngModel)]="statusFilter"><option value="">Todos los estados</option><option value="pendiente">Pendiente autorización</option><option value="autorizada">Autorizada</option><option value="denegada">Denegada</option><option value="ingreso">Ingreso registrado</option><option value="salida">Salida registrada</option></select></label><label>Desde<input type="date" name="dateFrom" [(ngModel)]="dateFrom"></label><label>Hasta<input type="date" name="dateTo" [(ngModel)]="dateTo"></label><button type="button" class="clear-button" (click)="search='';statusFilter='';dateFrom='';dateTo=''">Limpiar filtros</button></div>
-    </div>
-    @if(error()){<div class="error-box" role="alert">{{error()}}</div>}
-    @if(loading()){<div class="state-box">Cargando historial…</div>}
-    @else if(!filtered.length){<div class="state-box empty"><span>◷</span><strong>{{records().length?'No hay visitas con esos filtros':'Todavía no hay visitas registradas'}}</strong><p>{{records().length?'Cambia los criterios de búsqueda para ver otros registros.':'Las visitas se mostrarán aquí cuando portería envíe solicitudes.'}}</p></div>}
-    @else{<div class="table-wrap"><table><thead><tr><th>Visitante</th><th>Destino</th><th>Solicitud</th><th>Autorización</th><th>Ingreso / salida</th><th>Registró</th></tr></thead><tbody>@for(record of filtered;track record.id){<tr>
-      <td data-label="Visitante"><strong>{{record.visitante_nombre}}</strong><small>ID {{record.identificacion}}</small></td>
-      <td data-label="Destino"><strong>{{record.torre}}</strong><small>Apartamento {{record.apartamento}}</small></td>
-      <td data-label="Solicitud"><span>{{formatDate(record.solicitada_en)}}</span><small class="muted">{{statusLabel(record)}}</small></td>
-      <td data-label="Autorización"><span class="status" [class.approved]="record.decision==='autorizada'" [class.denied]="record.decision==='denegada'">{{record.decision==='autorizada'?'Autorizada':record.decision==='denegada'?'Denegada':'Pendiente'}}</span>@if(record.decidida_por){<small>Por {{record.decidida_por}}</small>}@if(record.motivo_decision){<small>{{record.motivo_decision}}</small>}</td>
-      <td data-label="Ingreso / salida">@if(record.ingreso_en){<span>Entrada · {{formatDate(record.ingreso_en)}}</span><small>Registró {{record.ingreso_registrado_por}}</small>}@else{<small class="muted">Sin ingreso</small>}@if(record.salida_en){<span class="exit-time">Salida · {{formatDate(record.salida_en)}}</span><small>Registró {{record.salida_registrada_por}}</small>}</td>
-      <td data-label="Registró"><strong>{{record.registrada_por}}</strong></td>
-    </tr>}</tbody></table></div>}
-    <p class="retention-note">Se muestran hasta los últimos 300 registros de visitas.</p>
-  </section>
+<main class="page-shell">
+  <app-page-header eyebrow="Control de acceso" title="Historial de visitas" description="Consulta las solicitudes de acceso y el estado de cada visita registrada." icon="file-clock" [role]="role" (back)="back.emit()" />
+  <div class="page-body">
+    <app-panel title="Registro de movimientos" [description]="filtered.length + ' de ' + records().length + ' registros'" [flush]="true">
+      <button panelActions type="button" class="btn btn--secondary btn--sm" (click)="load()" [disabled]="loading()">{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
+      <div class="panel-pad">
+        <div class="toolbar">
+          <app-search-field class="toolbar__grow" [(value)]="search" placeholder="Buscar visitante, identificación, torre…" />
+          <label appField label="Estado"><select name="statusFilter" [(ngModel)]="statusFilter"><option value="">Todos los estados</option><option value="pendiente">Pendiente autorización</option><option value="autorizada">Autorizada</option><option value="denegada">Denegada</option><option value="ingreso">Ingreso registrado</option><option value="salida">Salida registrada</option></select></label>
+          <label appField label="Desde"><input type="date" name="dateFrom" [(ngModel)]="dateFrom" /></label>
+          <label appField label="Hasta"><input type="date" name="dateTo" [(ngModel)]="dateTo" /></label>
+          <button type="button" class="btn btn--ghost" (click)="search = ''; statusFilter = ''; dateFrom = ''; dateTo = ''">Limpiar filtros</button>
+        </div>
+        @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
+      </div>
+      @if (loading()) { <app-loading>Cargando historial…</app-loading> }
+      @else if (!filtered.length) {
+        <div class="panel-pad">
+          <app-empty-state icon="file-clock" [title]="records().length ? 'No hay visitas con esos filtros' : 'Todavía no hay visitas registradas'">{{ records().length ? 'Cambia los criterios de búsqueda para ver otros registros.' : 'Las visitas se mostrarán aquí cuando portería envíe solicitudes.' }}</app-empty-state>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Visitante</th><th>Destino</th><th>Solicitud</th><th>Autorización</th><th>Ingreso / salida</th><th>Registró</th></tr></thead>
+            <tbody>
+              @for (record of filtered; track record.id) {
+                <tr>
+                  <td data-label="Visitante"><div><strong>{{ record.visitante_nombre }}</strong><small>ID {{ record.identificacion }}</small></div></td>
+                  <td data-label="Destino"><div><strong>{{ record.torre }}</strong><small>Apartamento {{ record.apartamento }}</small></div></td>
+                  <td data-label="Solicitud"><div>{{ formatDate(record.solicitada_en) }}<small>{{ statusLabel(record) }}</small></div></td>
+                  <td data-label="Autorización"><div>
+                    <app-status-badge [tone]="record.decision === 'autorizada' ? 'success' : record.decision === 'denegada' ? 'danger' : 'warning'">{{ record.decision === 'autorizada' ? 'Autorizada' : record.decision === 'denegada' ? 'Denegada' : 'Pendiente' }}</app-status-badge>
+                    @if (record.decidida_por) { <small>Por {{ record.decidida_por }}</small> }
+                    @if (record.motivo_decision) { <small>{{ record.motivo_decision }}</small> }
+                  </div></td>
+                  <td data-label="Ingreso / salida"><div>
+                    @if (record.ingreso_en) { Entrada · {{ formatDate(record.ingreso_en) }}<small>Registró {{ record.ingreso_registrado_por }}</small> } @else { <small>Sin ingreso</small> }
+                    @if (record.salida_en) { <span class="block">Salida · {{ formatDate(record.salida_en) }}</span><small>Registró {{ record.salida_registrada_por }}</small> }
+                  </div></td>
+                  <td data-label="Registró"><strong>{{ record.registrada_por }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-panel>
+    <p class="footnote">Se muestran hasta los últimos 300 registros de visitas.</p>
+  </div>
 </main>
