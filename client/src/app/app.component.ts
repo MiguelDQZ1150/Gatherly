@@ -21,6 +21,31 @@ import { ResidentCorrespondenceComponent } from './pages/resident/resident-corre
 import { MaintenanceComponent } from './pages/maintenance/maintenance.component';
 
 type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'users' | 'community' | 'reservations' | 'maintenance' | 'visits' | 'correspondence' | 'visit-history' | 'profile' | 'resident-access' | 'resident-visits' | 'resident-correspondence' | 'resident-apartment' | 'porter-home' | 'access-denied';
+type Role = NonNullable<GatherlyProfile['role']>;
+
+// Cada vista tiene su URL: se puede recargar, compartir y usar el botón Atrás del navegador.
+const PAGE_PATHS: Record<GatherlyPage, string> = {
+  login: '/', recovery: '/recuperar-contrasena', reset: '/restablecer-contrasena', home: '/inicio',
+  housing: '/viviendas', users: '/usuarios', community: '/comunidad', reservations: '/reservas',
+  maintenance: '/mantenimiento', visits: '/visitas', correspondence: '/correspondencia', 'visit-history': '/historial-visitas',
+  profile: '/perfil', 'resident-access': '/accesos', 'resident-visits': '/accesos/visitas',
+  'resident-correspondence': '/accesos/correspondencia', 'resident-apartment': '/mi-apartamento',
+  'porter-home': '/porteria', 'access-denied': '/sin-acceso',
+};
+
+// Roles que pueden abrir cada vista (null = cualquiera con sesión).
+const PAGE_ROLES: Partial<Record<GatherlyPage, Role[] | null>> = {
+  home: ['administrador', 'residente', 'mantenimiento'], housing: ['administrador'], users: ['administrador'],
+  community: null, reservations: ['administrador', 'residente'], maintenance: ['administrador', 'mantenimiento'],
+  visits: ['portero'], correspondence: ['portero'], 'visit-history': ['portero', 'administrador'], profile: null,
+  'resident-access': ['residente'], 'resident-visits': ['residente'], 'resident-correspondence': ['residente'],
+  'resident-apartment': ['residente'], 'porter-home': ['portero'],
+};
+
+function pageFromPath(path: string): GatherlyPage | null {
+  const clean = path.replace(/\/+$/, '') || '/';
+  return (Object.entries(PAGE_PATHS).find(([, value]) => value === clean)?.[0] as GatherlyPage | undefined) ?? null;
+}
 
 @Component({
   selector: 'app-root',
@@ -30,8 +55,40 @@ type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'users
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit, OnDestroy {
-  page: GatherlyPage = 'login';
+  private currentPage: GatherlyPage = 'login';
+  private readonly requestedPage = pageFromPath(window.location.pathname);
+  private readonly onPopState = () => this.zone.run(() => this.restoreFromUrl());
   profile: GatherlyProfile | null = null;
+
+  get page(): GatherlyPage { return this.currentPage; }
+  set page(next: GatherlyPage) { this.go(next); }
+
+  private go(next: GatherlyPage, replace = false): void {
+    const allowed = this.canOpen(next) ? next : this.landingPage();
+    this.currentPage = allowed;
+    const path = PAGE_PATHS[allowed];
+    if (window.location.pathname !== path) window.history[replace ? 'replaceState' : 'pushState']({ page: allowed }, '', path);
+  }
+
+  private canOpen(page: GatherlyPage): boolean {
+    if (['login', 'recovery', 'reset'].includes(page)) return true;
+    if (!this.profile) return false;
+    if (page === 'access-denied') return !this.profile.role;
+    const roles = PAGE_ROLES[page];
+    return roles === null || (!!this.profile.role && !!roles?.includes(this.profile.role));
+  }
+
+  private landingPage(): GatherlyPage {
+    if (!this.profile) return 'login';
+    if (!this.profile.role) return 'access-denied';
+    return this.profile.role === 'portero' ? 'porter-home' : 'home';
+  }
+
+  private restoreFromUrl(): void {
+    const target = pageFromPath(window.location.pathname);
+    this.go(target ?? this.landingPage(), true);
+    this.changeDetector.detectChanges();
+  }
   maintenanceReportOnOpen = false;
   private authSubscription?: { unsubscribe: () => void };
 
@@ -42,6 +99,7 @@ export class AppComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    window.addEventListener('popstate', this.onPopState);
     this.authSubscription = this.auth.listenForRecovery(() => this.zone.run(() => {
       this.clearRecoveryUrl();
       this.page = 'reset';
@@ -52,12 +110,17 @@ export class AppComponent implements OnInit, OnDestroy {
     }));
   }
 
-  ngOnDestroy(): void { this.authSubscription?.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.authSubscription?.unsubscribe();
+    window.removeEventListener('popstate', this.onPopState);
+  }
 
   openProfile(profile: GatherlyProfile): void {
     this.profile = profile;
-    if (profile.role === 'portero') this.page = 'porter-home';
-    else this.page = profile.role ? 'home' : 'access-denied';
+    // Si se entró por un enlace directo (p. ej. /reservas) y el rol lo permite, se abre esa vista.
+    const requested = this.requestedPage;
+    const deepLink = requested && !['login', 'recovery', 'reset'].includes(requested) && this.canOpen(requested);
+    this.go(deepLink ? requested : this.landingPage(), true);
     this.changeDetector.detectChanges();
   }
 
@@ -144,7 +207,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   openVisitHistory(): void {
-    if (this.profile?.role !== 'portero') return;
+    if (!['portero', 'administrador'].includes(this.profile?.role ?? '')) return;
     this.page = 'visit-history';
     this.changeDetector.detectChanges();
   }
@@ -187,7 +250,7 @@ export class AppComponent implements OnInit, OnDestroy {
   async signOut(): Promise<void> {
     await this.auth.signOut();
     this.profile = null;
-    this.page = 'login';
+    this.go('login', true);
   }
 
   private clearRecoveryUrl(): void {

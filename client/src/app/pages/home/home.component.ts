@@ -27,6 +27,7 @@ export class HomeComponent implements OnInit {
   @Output() apartmentRequested = new EventEmitter<void>();
   @Output() maintenanceRequested = new EventEmitter<void>();
   @Output() maintenanceReportRequested = new EventEmitter<void>();
+  @Output() visitHistoryRequested = new EventEmitter<void>();
 
   private readonly residentService=inject(ResidentService);
   readonly pendingVisitCount=signal<number | null>(null);
@@ -82,6 +83,7 @@ export class HomeComponent implements OnInit {
         { title: 'Viviendas', description: 'Torres, apartamentos y vínculos', icon: '🏢', tone: 'sky' },
         { title: 'Mantenimiento', description: 'Asigna y verifica trabajos', icon: '🛠️', tone: 'green' },
         { title: 'Reservas', description: 'Aprueba espacios comunes', icon: '📅', tone: 'cyan' },
+        { title: 'Visitas', description: 'Historial de ingresos y salidas', icon: '🚪', tone: 'sky' },
         { title: 'Comunidad', description: 'Comunicados y novedades', icon: '📣', tone: 'blue' },
       ],
       residente: [
@@ -125,6 +127,10 @@ export class HomeComponent implements OnInit {
     }
     if (module.title === 'Novedades' && this.profile.role === 'mantenimiento') {
       this.maintenanceReportRequested.emit();
+      return;
+    }
+    if (module.title === 'Visitas' && this.profile.role === 'administrador') {
+      this.visitHistoryRequested.emit();
       return;
     }
     if(module.title==='Visitas'&&this.profile.role==='residente'){

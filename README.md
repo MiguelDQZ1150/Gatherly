@@ -71,6 +71,12 @@ Las pruebas necesitan la base local con el seed (`npm run db:reset` si cambiaste
 
 Todas las tablas de `public` tienen RLS activado y el rol `anon` no tiene permisos. La API Express accede como `postgres`; el navegador solo lee y escribe directamente `torres` y `apartamentos` (pantalla Viviendas), con políticas para el administrador. Toda tabla nueva debe activar RLS en su propia migración.
 
+### Navegación y despliegue del cliente
+
+Cada vista tiene su propia URL (`/inicio`, `/reservas`, `/mantenimiento`, `/porteria`…). Puedes recargar la página, compartir el enlace o usar el botón Atrás. Si el rol no tiene permiso para una vista, la aplicación lo devuelve a su inicio. Cada vista se descarga en un fragmento aparte la primera vez que se abre (`@defer`).
+
+Al desplegar, el servidor web debe responder con `index.html` en cualquier ruta que no sea un archivo ni `/admin-api` (*fallback* de SPA).
+
 ## Paleta de colores
 
 | Color | Uso | Hexadecimal |
