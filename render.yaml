@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: gatherly-web
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SUPABASE_URL
+        value: https://glovphhyrbdneoewdotc.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_YbEqQPTnpNmJT7xX-yPpHw_siO__arQ
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: DATABASE_HOST
+        value: aws-2-us-east-1.pooler.supabase.com
+      - key: DATABASE_PORT
+        value: "5432"
+      - key: DATABASE_NAME
+        value: postgres
+      - key: DATABASE_USER
+        value: postgres.glovphhyrbdneoewdotc
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: DATABASE_SSL
+        value: require
+      - key: DATABASE_SSL_CA_PATH
+        value: ./server/certs/prod-ca-2021.crt

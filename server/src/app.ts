@@ -1,3 +1,4 @@
+import { extname, resolve } from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -17,7 +18,15 @@ import { maintenance } from './routes/maintenance.js';
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', env.TRUST_PROXY);
-app.use(helmet());
+const supabaseOrigin = new URL(env.SUPABASE_URL).origin;
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      connectSrc: ["'self'", supabaseOrigin],
+      imgSrc: ["'self'", 'data:', 'blob:', supabaseOrigin],
+    },
+  },
+}));
 app.use(cors({ origin: env.CLIENT_ORIGIN }));
 
 // Límite por IP para toda la API. Las pruebas automáticas lo desactivan.
@@ -57,7 +66,17 @@ app.get('/api/health/database', async (_req, res) => {
 });
 
 // Errores que no maneja ningún módulo (JSON mal formado, cuerpo demasiado grande, rutas inexistentes).
-app.use('/admin-api', (_req, res) => { res.status(404).json({ message: 'Ruta no encontrada.' }); });
+app.use(['/admin-api', '/api'], (_req, res) => { res.status(404).json({ message: 'Ruta no encontrada.' }); });
+
+if (env.NODE_ENV === 'production') {
+  const browser = resolve(__dirname, '../../client/dist/client/browser');
+  app.use(express.static(browser));
+  app.get('/{*path}', (req, res, next) => {
+    if (extname(req.path) || !req.accepts('html')) return next();
+    res.sendFile('index.html', { root: browser });
+  });
+}
+
 app.use(((error, _req, res, _next) => {
   const status = typeof error?.status === 'number' && error.status >= 400 && error.status < 600 ? error.status : 500;
   if (status >= 500) console.error('Error no controlado:', error);

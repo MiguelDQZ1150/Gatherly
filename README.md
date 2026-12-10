@@ -75,7 +75,13 @@ Todas las tablas de `public` tienen RLS activado y el rol `anon` no tiene permis
 
 Cada vista tiene su propia URL (`/inicio`, `/reservas`, `/mantenimiento`, `/porteria`…). Puedes recargar la página, compartir el enlace o usar el botón Atrás. Si el rol no tiene permiso para una vista, la aplicación lo devuelve a su inicio. Cada vista se descarga en un fragmento aparte la primera vez que se abre (`@defer`).
 
-Al desplegar, el servidor web debe responder con `index.html` en cualquier ruta que no sea un archivo ni `/admin-api` (*fallback* de SPA).
+### Despliegue en Render
+
+El Web Service de Node sirve el build de Angular y las rutas `/admin-api` y `/api` en el mismo dominio. Express entrega `index.html` para la navegación de Angular, incluso al recargar una pantalla.
+
+Si el despliegue actual es un Static Site, crea un Blueprint desde este repositorio con `render.yaml` para desplegar el Web Service `gatherly-web`. Completa `DATABASE_PASSWORD` y `SUPABASE_SECRET_KEY` directamente en Render. Usa la URL del Web Service para acceder a la aplicación y agrégala a las URL de redirección de Supabase Auth para habilitar la recuperación de contraseñas.
+
+Si ya existe un Web Service, vincúlalo a `main`, deja el directorio raíz en blanco y usa los comandos y variables de `render.yaml`. Una vez desplegado, comprueba `/api/health` y `/api/health/database` en su URL pública.
 
 ## Paleta de colores
 
