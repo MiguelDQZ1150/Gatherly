@@ -25,17 +25,15 @@
 }
 .resident-header button {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   border: 0;
   background: transparent;
   color: #fff;
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
-}
-.resident-header img {
-  width: 150px;
-  height: 44px;
-  object-fit: contain;
 }
 .resident-header span {
   justify-self: end;
@@ -453,10 +451,6 @@
   .resident-header > div {
     width: calc(100% - 1rem);
     min-height: 60px;
-  }
-  .resident-header img {
-    width: 120px;
-    height: 37px;
   }
   .resident-header button,
   .resident-header span {

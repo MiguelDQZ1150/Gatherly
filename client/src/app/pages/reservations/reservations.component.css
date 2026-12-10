@@ -35,12 +35,6 @@
   font: inherit;
   cursor: pointer;
 }
-.reservations-brand img {
-  display: block;
-  width: 116px;
-  height: 42px;
-  object-fit: contain;
-}
 .reservations-hero {
   display: flex;
   min-height: 180px;
@@ -698,9 +692,6 @@
   .reservation-tabs,
   .reservations-content {
     width: min(100% - 1.25rem, 74rem);
-  }
-  .reservations-brand img {
-    width: 88px;
   }
   .reservations-hero {
     min-height: 155px;

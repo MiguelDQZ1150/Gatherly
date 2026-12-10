@@ -43,14 +43,6 @@
   text-decoration: none;
   font-size: var(--text-xs);
 }
-.brand img {
-  width: 148px;
-  height: 42px;
-  object-fit: contain;
-}
-.brand span {
-  margin-top: -3px;
-}
 .role-chip {
   padding: 0.45rem 0.8rem;
   border: 1px solid #ffffff36;
@@ -460,9 +452,6 @@
 @media (max-width: 600px) {
   .header-inner {
     min-height: 66px;
-  }
-  .brand img {
-    width: 116px;
   }
   .brand {
     font-size: var(--text-xs);

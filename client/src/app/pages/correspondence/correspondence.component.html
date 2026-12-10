@@ -1,5 +1,5 @@
 <main class="correspondence-page">
-  <header class="correspondence-header"><div class="header-inner"><button type="button" class="back-button" (click)="back.emit()">← <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><app-brand tone="dark" [size]="30" /></a><span class="role-chip">Portería</span></div></header>
+  <header class="correspondence-header"><div class="header-inner"><button type="button" class="back-button" (click)="back.emit()"><app-icon name="arrow-left" /> <span>Volver</span></button><a class="brand" href="/" aria-label="Gatherly"><app-brand tone="dark" [size]="30" /></a><span class="role-chip">{{ profile.role === 'administrador' ? 'Administración' : 'Portería' }}</span></div></header>
   <section class="correspondence-hero"><div><p class="eyebrow">RECEPCIÓN Y ENTREGA</p><h1>Correspondencia</h1><p>Registra paquetes recibidos y lleva el control hasta que sean entregados.</p></div><div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m8 18 24-12 24 12v29L32 59 8 47zM8 18l24 13 24-13M32 31v28M20 12l24 13"/><path d="M39 36h17v15H39zM43 32h9v4"/></svg></div></section>
   @if(error()){<p class="feedback error global-feedback" role="alert">{{error()}}</p>}
   @if(success()){<p class="feedback success global-feedback" role="status">{{success()}}</p>}

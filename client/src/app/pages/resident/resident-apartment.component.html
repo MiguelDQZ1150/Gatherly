@@ -1,4 +1,4 @@
-<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><app-brand tone="dark" [size]="30" /><span>Residente</span></div></header>
+<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()"><app-icon name="arrow-left" /> Volver</button><app-brand tone="dark" [size]="30" /><span>Residente</span></div></header>
   <section class="resident-hero"><div><p>MI HOGAR EN GATHERLY</p><h1>Mi apartamento</h1><span>Consulta tu vivienda y mantén actualizado tu grupo familiar.</span></div><div class="hero-symbol">⌂</div></section>
   <section class="resident-content">
     @if(error()&&!showFamilyModal){<p class="message error" role="alert">{{error()}}</p>}@if(notice()){<p class="message success" role="status">{{notice()}}</p>}

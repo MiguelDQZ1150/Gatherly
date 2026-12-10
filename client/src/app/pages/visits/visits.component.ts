@@ -1,10 +1,11 @@
 import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile } from '../../auth.service';
 import { VisitsService, type VisitDestination, type VisitRequest, type VisitResident } from './visits.service';
 
-@Component({selector:'app-visits',standalone:true,imports: [BrandComponent, FormsModule],templateUrl:'./visits.component.html',styleUrl:'./visits.component.css'})
+@Component({selector:'app-visits',standalone:true,imports: [BrandComponent, IconComponent, FormsModule],templateUrl:'./visits.component.html',styleUrl:'./visits.component.css'})
 export class VisitsComponent implements OnInit {
   @Input({required:true}) profile!:GatherlyProfile;
   @Output() back=new EventEmitter<void>();

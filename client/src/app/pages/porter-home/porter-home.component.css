@@ -6,7 +6,13 @@
 .porter-shell {
   min-height: 100svh;
   padding: 0 0 28px;
-  background: radial-gradient(ellipse at 50% 0%, var(--color-brand-400) 0, var(--color-brand-500) 35%, #eaf3ff 35.2%, #f5f8fc 100%);
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    var(--color-brand-400) 0,
+    var(--color-brand-500) 35%,
+    #eaf3ff 35.2%,
+    #f5f8fc 100%
+  );
 }
 .porter-app {
   position: relative;
@@ -15,7 +21,13 @@
   margin: 0 auto;
   padding: 20px 22px 112px;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--color-ink) 0, #062b68 51%, var(--color-canvas) 51.2%, var(--color-canvas) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-ink) 0,
+    #062b68 51%,
+    var(--color-canvas) 51.2%,
+    var(--color-canvas) 100%
+  );
 }
 .porter-header {
   position: relative;
@@ -29,19 +41,6 @@
   display: grid;
   color: #fff;
   text-decoration: none;
-}
-.porter-logo img {
-  display: block;
-  width: 164px;
-  height: 48px;
-  object-fit: contain;
-  object-position: left center;
-}
-.porter-logo span {
-  margin: -4px 0 0 59px;
-  color: #dbeaff;
-  font-size: var(--text-xs);
-  letter-spacing: 0.01em;
 }
 .porter-header-actions {
   display: flex;
@@ -383,14 +382,6 @@
     margin: 0 -42px;
     padding: 0 42px;
     background: var(--color-ink);
-  }
-  .porter-logo img {
-    width: 178px;
-    height: 52px;
-  }
-  .porter-logo span {
-    margin-left: 63px;
-    font-size: var(--text-xs);
   }
   .porter-header-actions {
     gap: 12px;

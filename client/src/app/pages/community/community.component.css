@@ -43,11 +43,6 @@
   color: #d7e8ff;
   font-size: 0.86rem;
 }
-.brand img {
-  width: 116px;
-  height: 42px;
-  object-fit: contain;
-}
 .hero {
   position: relative;
   display: flex;
@@ -959,9 +954,6 @@
   .brand {
     gap: 0.3rem;
     font-size: var(--text-xs);
-  }
-  .brand img {
-    width: 88px;
   }
   .hero {
     min-height: 180px;

@@ -1,8 +1,9 @@
 import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import {ResidentService,type ResidentCorrespondence} from './resident.service';
 
-@Component({selector:'app-resident-correspondence',standalone:true,imports:[BrandComponent],templateUrl:'./resident-correspondence.component.html',styleUrl:'./resident.component.css'})
+@Component({selector:'app-resident-correspondence',standalone:true,imports: [BrandComponent, IconComponent],templateUrl:'./resident-correspondence.component.html',styleUrl:'./resident.component.css'})
 export class ResidentCorrespondenceComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   items=signal<ResidentCorrespondence[]>([]);loading=signal(true);error=signal('');

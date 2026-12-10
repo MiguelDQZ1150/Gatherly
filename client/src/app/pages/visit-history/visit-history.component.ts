@@ -1,11 +1,14 @@
-import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import {FormsModule} from '@angular/forms';
 import {VisitsService,type VisitHistoryRecord} from '../visits/visits.service';
 
-@Component({selector:'app-visit-history',standalone:true,imports: [BrandComponent, FormsModule],templateUrl:'./visit-history.component.html',styleUrl:'./visit-history.component.css'})
+@Component({selector:'app-visit-history',standalone:true,imports: [BrandComponent, IconComponent, FormsModule],templateUrl:'./visit-history.component.html',styleUrl:'./visit-history.component.css'})
 export class VisitHistoryComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
+  /** Rol de quien consulta: el historial también lo abre la administración. */
+  @Input() role: string | null = 'portero';
   records=signal<VisitHistoryRecord[]>([]);loading=signal(true);error=signal('');
   search='';statusFilter='';dateFrom='';dateTo='';
   constructor(private readonly service:VisitsService){}

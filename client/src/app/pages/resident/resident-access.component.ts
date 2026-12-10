@@ -1,8 +1,9 @@
 import {Component,EventEmitter,OnInit,Output,signal} from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import {ResidentService} from './resident.service';
 
-@Component({selector:'app-resident-access',standalone:true,imports:[BrandComponent],templateUrl:'./resident-access.component.html',styleUrl:'./resident.component.css'})
+@Component({selector:'app-resident-access',standalone:true,imports: [BrandComponent, IconComponent],templateUrl:'./resident-access.component.html',styleUrl:'./resident.component.css'})
 export class ResidentAccessComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   @Output() visitsRequested=new EventEmitter<void>();

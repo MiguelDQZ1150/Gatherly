@@ -1,4 +1,4 @@
-<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()">← Volver</button><app-brand tone="dark" [size]="30" /><span>Residente</span></div></header>
+<main class="resident-page"><header class="resident-header"><div><button type="button" (click)="back.emit()"><app-icon name="arrow-left" /> Volver</button><app-brand tone="dark" [size]="30" /><span>Residente</span></div></header>
   <section class="resident-hero"><div><p>PAQUETES DE TU APARTAMENTO</p><h1>Correspondencia</h1><span>Consulta los paquetes que portería recibió para ti o tu apartamento.</span></div><div class="hero-symbol">▣</div></section>
   <section class="resident-content"><div class="resident-section-heading"><div><h2>Paquetes recibidos</h2><p>{{pendingCount}} pendientes de recoger</p></div><button class="refresh" type="button" (click)="load()" [disabled]="loading()">{{loading()?'Actualizando…':'Actualizar'}}</button></div>
     @if(error()){<p class="message error" role="alert">{{error()}}</p>}

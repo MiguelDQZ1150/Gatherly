@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/icon/icon.component';
 import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import {FormsModule} from '@angular/forms';
@@ -5,7 +6,7 @@ import type {GatherlyProfile} from '../../auth.service';
 import {ProfileService,type ProfileDetails,type ProfileNotification} from './profile.service';
 
 type ProfileSection='overview'|'edit'|'notifications'|'password';
-@Component({selector:'app-profile',standalone:true,imports: [BrandComponent, FormsModule],templateUrl:'./profile.component.html',styleUrl:'./profile.component.css'})
+@Component({selector:'app-profile',standalone:true,imports: [BrandComponent, IconComponent, FormsModule],templateUrl:'./profile.component.html',styleUrl:'./profile.component.css'})
 export class ProfileComponent implements OnInit{
   @Input({required:true}) profile!:GatherlyProfile;
   @Output() back=new EventEmitter<void>();

@@ -1,9 +1,9 @@
 <main class="visits-page">
   <header class="visits-header">
     <div class="header-inner">
-      <button type="button" class="back-button" (click)="back.emit()" aria-label="Volver al inicio">← <span>Volver</span></button>
+      <button type="button" class="back-button" (click)="back.emit()" aria-label="Volver al inicio"><app-icon name="arrow-left" /> <span>Volver</span></button>
       <a class="brand" href="/" aria-label="Gatherly"><app-brand tone="dark" [size]="30" /></a>
-      <span class="role-chip">Portería</span>
+      <span class="role-chip">{{ profile.role === 'administrador' ? 'Administración' : 'Portería' }}</span>
     </div>
   </header>
   <section class="visits-hero">

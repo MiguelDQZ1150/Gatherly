@@ -21,7 +21,7 @@
 } @else if (page === 'correspondence' && profile?.role === 'portero') {
   @defer (on immediate) { <app-correspondence [profile]="profile!" (back)="page = 'porter-home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'visit-history' && (profile?.role === 'portero' || profile?.role === 'administrador')) {
-  @defer (on immediate) { <app-visit-history (back)="page = profile?.role === 'portero' ? 'porter-home' : 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
+  @defer (on immediate) { <app-visit-history [role]="profile?.role ?? null" (back)="page = profile?.role === 'portero' ? 'porter-home' : 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'profile' && profile) {
   @defer (on immediate) { <app-profile [profile]="profile" (back)="backFromProfile()" (signedOut)="signOut()" (profileUpdated)="profile = $event" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-access' && profile?.role === 'residente') {
