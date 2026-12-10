@@ -1,10 +1,11 @@
-import { Component, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
+import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UI } from '../../shared/ui';
 import { HousingService, towerLabel, type Apartment, type ApartmentResident, type ResidentAccount, type Tower, type OccupancyHistoryEntry } from './housing.service';
 
 @Component({
   selector: 'app-housing-associations',
-  imports: [FormsModule],
+  imports: [...UI, FormsModule],
   templateUrl: './housing-associations.component.html',
   styleUrl: './housing.component.css',
 })
@@ -60,12 +61,9 @@ export class HousingAssociationsComponent implements OnInit {
     const start = (this.currentPage() - 1) * this.pageSize;
     return this.visibleApartments().slice(start, start + this.pageSize);
   });
-  readonly pageStart = computed(() => this.visibleApartments().length ? (this.currentPage() - 1) * this.pageSize + 1 : 0);
-  readonly pageEnd = computed(() => Math.min(this.currentPage() * this.pageSize, this.visibleApartments().length));
   relationship: 'inquilino' | 'propietario' = 'inquilino';
   residentsFailed = false;
   associationsFailed = false;
-  private backdropPointerStarted = false;
 
   ngOnInit() { void this.load(); }
 
@@ -171,20 +169,8 @@ export class HousingAssociationsComponent implements OnInit {
     if (this.saving() && !force) return;
     this.modalOpen.set(false);
     this.residentId.set('');
-    this.backdropPointerStarted = false;
   }
 
-  backdropPointerDown(event: PointerEvent) {
-    this.backdropPointerStarted = event.target === event.currentTarget;
-  }
-
-  backdropPointerUp(event: PointerEvent) {
-    const close = this.backdropPointerStarted && event.target === event.currentTarget;
-    this.backdropPointerStarted = false;
-    if (close) this.closeAssociationModal();
-  }
-
-  cancelBackdropPointer() { this.backdropPointerStarted = false; }
 
   linkedResident(id: number): ApartmentResident | undefined { return this.associations()[String(id)]; }
   // CU-013 y CU-046: finalizar ocupación e historial del apartamento.
@@ -242,6 +228,4 @@ export class HousingAssociationsComponent implements OnInit {
     } finally { this.saving.set(false); }
   }
 
-  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
-  @HostListener('document:keydown.escape') onEscape() { if (this.historyApartment()) this.closeHistory(); else if (this.endingApartment()) this.closeEnd(); else if (this.modalOpen()) this.closeAssociationModal(); }
 }

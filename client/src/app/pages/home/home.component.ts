@@ -16,7 +16,6 @@ interface HomeModule {
   standalone: true,
   imports: [...UI],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.css',
 })
 export class HomeComponent implements OnInit {
   @Input({ required: true }) profile!: GatherlyProfile;

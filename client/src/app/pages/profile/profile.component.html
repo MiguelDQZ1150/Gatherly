@@ -67,7 +67,8 @@
                 @else {
                   @for (note of notifications(); track note.id) {
                     <app-list-item [title]="note.mensaje" [meta]="notificationLabel(note) + ' · ' + (note.creada_en | dateTime)">
-                      @if (!note.leida_en) { <app-status-badge itemEnd tone="info">Nueva</app-status-badge><button type="button" class="btn btn--ghost btn--sm" (click)="markRead(note)">Marcar leída</button> }
+                      @if (!note.leida_en) { <app-status-badge itemEnd tone="info">Nueva</app-status-badge> }
+                      @if (!note.leida_en) { <button type="button" class="btn btn--ghost btn--sm" (click)="markRead(note)">Marcar leída</button> }
                     </app-list-item>
                   }
                 }

@@ -428,6 +428,13 @@ textarea.input {
 .muted {
   color: var(--color-text-muted);
 }
+/* Fieldset sin marco, para desactivar un formulario entero. */
+.plain-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
 /* Texto solo para lectores de pantalla. */
 .sr-only {
   position: absolute;

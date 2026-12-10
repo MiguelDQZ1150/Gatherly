@@ -13,6 +13,7 @@ import { ListItemComponent } from './list-item.component';
 import { ModalComponent } from './modal.component';
 import { NavCardComponent } from './nav-card.component';
 import { PageHeaderComponent } from './page-header.component';
+import { PaginationComponent } from './pagination.component';
 import { PanelComponent } from './panel.component';
 import { PasswordInputComponent } from './password-input.component';
 import { PhotoGridComponent } from './photo-grid.component';
@@ -36,6 +37,7 @@ export const UI = [
   ModalComponent,
   NavCardComponent,
   PageHeaderComponent,
+  PaginationComponent,
   PanelComponent,
   PasswordInputComponent,
   PhotoGridComponent,

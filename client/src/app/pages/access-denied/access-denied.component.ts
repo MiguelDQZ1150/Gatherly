@@ -1,9 +1,9 @@
 import { Component, EventEmitter, Output } from '@angular/core';
-import { BrandComponent } from '../../shared/brand/brand.component';
+import { UI } from '../../shared/ui';
 
 @Component({
   selector: 'app-access-denied',
-  standalone:true,imports:[BrandComponent],
+  standalone:true,imports:[...UI],
   templateUrl: './access-denied.component.html',
   styleUrl: './access-denied.component.css',
 })

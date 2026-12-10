@@ -1,12 +1,13 @@
 import { Component, inject, output, signal } from '@angular/core';
+import { UI } from '../../shared/ui';
 import { HousingService } from './housing.service';
 
 interface HousingRow { torre: string; apartamento: string }
 
 @Component({
   selector: 'app-housing-import',
+  imports: [...UI],
   templateUrl: './housing-import.component.html',
-  styleUrl: './housing.component.css',
 })
 export class HousingImportComponent {
   readonly back = output<void>();

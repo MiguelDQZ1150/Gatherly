@@ -33,8 +33,7 @@ export interface WorkLogEntry {
           @for (entry of entries(); track entry.id) {
             <li>
               <div class="head">
-                <strong>{{ label(entry.tipo) }}</strong
-                ><time>{{ entry.registrada_en | dateTime }}</time>
+                <strong>{{ label(entry.tipo) }}</strong><time>{{ entry.registrada_en | dateTime }}</time>
               </div>
               <p>{{ entry.descripcion }}</p>
               @if (entry.materiales) {

@@ -1,11 +1,13 @@
-import { Component, Input, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UI } from '../../shared/ui';
+import { maintenanceStateLabel, maintenanceStateTone } from '../../shared/maintenance-status';
 import type { GatherlyProfile } from '../../auth.service';
 import { MaintenanceService, type MaintenanceLookups, type MaintenanceTask, type MaintenanceLog } from './maintenance.service';
 
 @Component({
   selector: 'app-maintenance',
-  imports: [FormsModule],
+  imports: [...UI, FormsModule],
   templateUrl: './maintenance.component.html',
   styleUrl: './maintenance.component.css',
 })
@@ -64,8 +66,6 @@ export class MaintenanceComponent implements OnInit {
     const start = (page-1)*this.pageSize;
     return this.filteredTasks().slice(start,start+this.pageSize);
   });
-  readonly pageStart = computed(() => this.filteredTasks().length ? (Math.min(this.currentPage(),this.totalPages())-1)*this.pageSize+1 : 0);
-  readonly pageEnd = computed(() => Math.min(this.pageStart()+this.pageSize-1,this.filteredTasks().length));
   readonly currentActionTask = computed(() => this.tasks().find(task => (task.asignacion_id ?? task.novedad_id) === this.actionTaskId()) ?? null);
   readonly currentLogTask = computed(() => {
     const id = this.logTaskId();
@@ -76,7 +76,6 @@ export class MaintenanceComponent implements OnInit {
   draft = { categoriaId: '', tipoUbicacion: 'area_comun', torreId: '', apartamentoId: '', tecnicoId: '', descripcion: '', ubicacion: '', programadaEn: '' };
   reportDraft = { categoriaId: '', tipoUbicacion: 'area_comun', torreId: '', apartamentoId: '', descripcion: '', ubicacion: '' };
   logDraft: { tipo: MaintenanceLog['tipo']; descripcion: string; materiales: string } = { tipo: 'actividad', descripcion: '', materiales: '' };
-  private backdropPointerStarted = false;
 
   ngOnInit() {
     void this.load();
@@ -233,17 +232,6 @@ export class MaintenanceComponent implements OnInit {
 
   closeAction() { if (!this.saving()) { this.actionTaskId.set(null); this.actionMode.set(null); } }
 
-  backdropPointerDown(event: PointerEvent) { this.backdropPointerStarted = event.target === event.currentTarget; }
-  backdropPointerUp(event: PointerEvent) {
-    const shouldClose = this.backdropPointerStarted && event.target === event.currentTarget;
-    this.backdropPointerStarted = false;
-    if (!shouldClose) return;
-    if (this.createOpen()) this.closeCreate();
-    else if (this.reportOpen()) this.closeReport();
-    else if (this.logTaskId()) this.closeLog();
-    else if (this.actionTaskId()) this.closeAction();
-  }
-  cancelBackdropPointer() { this.backdropPointerStarted = false; }
 
   async confirmAction() {
     const task = this.currentActionTask();
@@ -267,24 +255,24 @@ export class MaintenanceComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
-  labelForState(state: string) {
-    const labels: Record<string,string> = { reportada:'Sin asignar', en_revision:'Sin asignar', pendiente_informacion:'Pendiente', asignada:'Por iniciar', en_proceso:'En ejecución', pendiente:'Pendiente', pendiente_verificacion:'Por verificar', cerrada:'Cerrada' };
-    return labels[state] ?? state;
-  }
+  readonly stateLabel = maintenanceStateLabel;
+  readonly stateTone = maintenanceStateTone;
 
-  logTypeLabel(type: string) {
-    return ({ diagnostico:'Diagnóstico', actividad:'Actividad', impedimento:'Impedimento', resultado:'Resultado' } as Record<string,string>)[type] ?? type;
-  }
 
-  formatDate(value: string|null) {
-    if (!value) return 'Sin programar';
-    return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
-  }
+
+  readonly actionCopy = computed(() => {
+    const copies: Record<string, { eyebrow: string; title: string; notesLabel: string; submit: string }> = {
+      submit: { eyebrow: 'Entrega de trabajo', title: 'Enviar a verificación', notesLabel: 'Resumen del trabajo realizado', submit: 'Enviar a administración' },
+      assign: { eyebrow: 'Asignación operativa', title: 'Asignar reporte', notesLabel: '', submit: 'Asignar trabajo' },
+      reassign: { eyebrow: 'Asignación operativa', title: 'Reasignar o reprogramar', notesLabel: 'Motivo del cambio', submit: 'Guardar cambio' },
+      close: { eyebrow: 'Revisión del reporte', title: 'Cerrar sin mantenimiento', notesLabel: 'Por qué no requiere mantenimiento', submit: 'Cerrar reporte' },
+      approve: { eyebrow: 'Control de calidad', title: 'Verificar y cerrar', notesLabel: 'Observación de verificación', submit: 'Confirmar cierre' },
+      return: { eyebrow: 'Control de calidad', title: 'Devolver para ajustes', notesLabel: 'Qué debe corregirse', submit: 'Devolver al técnico' },
+    };
+    return copies[this.actionMode() ?? 'submit'];
+  });
 
   taskTitle(task: MaintenanceTask) { return `${task.categoria} · ${task.ubicacion}`; }
   apartmentLabel(task: MaintenanceTask) { return task.apartamento ? `${task.torre ?? ''} · Apartamento ${task.apartamento}` : 'Zona común'; }
-  photoPreview(dataUrl: string) { return dataUrl; }
 
-  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
-  @HostListener('document:keydown.escape') onEscape() { if (this.actionTaskId()) this.closeAction(); else if (this.logTaskId()) this.closeLog(); else if (this.createOpen()) this.closeCreate(); else if (this.reportOpen()) this.closeReport(); }
 }

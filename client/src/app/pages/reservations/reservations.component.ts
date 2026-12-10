@@ -1,6 +1,6 @@
-import { Component, Input, OnInit, inject, output, signal } from '@angular/core';
-import { BrandComponent } from '../../shared/brand/brand.component';
-import { IconComponent } from '../../shared/icon/icon.component';
+import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { UI, type Tone } from '../../shared/ui';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile } from '../../auth.service';
 import { type ReservableSpace, type ReservationApartment, type ReservationAvailability, type ReservationOccupancy, type ReservationRequest, ReservationsService } from './reservations.service';
@@ -8,7 +8,7 @@ import { type ReservableSpace, type ReservationApartment, type ReservationAvaila
 @Component({
   selector: 'app-reservations',
   standalone: true,
-  imports: [BrandComponent, IconComponent, FormsModule],
+  imports: [...UI, FormsModule, NgTemplateOutlet],
   templateUrl: './reservations.component.html',
   styleUrl: './reservations.component.css',
 })
@@ -295,12 +295,28 @@ export class ReservationsComponent implements OnInit {
     return start < new Date(occupancy.termina_en).getTime() && end > new Date(occupancy.inicia_en).getTime();
   }
 
+  readonly rejectingItem = computed(() => this.requests().find(item => item.id === this.rejectingId()) ?? null);
+  readonly cancellingItem = computed(() => this.requests().find(item => item.id === this.cancellingId()) ?? null);
+
+  statusTone(status: ReservationRequest['estado']): Tone {
+    return ({ solicitada: 'warning', aprobada: 'success', rechazada: 'danger', cancelada: 'neutral', finalizada: 'info' } as const)[status];
+  }
+
+  /** Quién reservó y los motivos, en una sola línea. */
+  requestMeta(item: ReservationRequest) {
+    const who = item.alcance === 'comunidad' ? (this.isAdmin ? 'Administración · Reserva para toda la comunidad' : 'Reserva de la administración · Comunidad') : this.isAdmin ? `${item.solicitante} · ${item.apartamento}` : item.apartamento;
+    return [
+      who + (item.asistentes ? ` · ${item.asistentes} asistentes` : ''),
+      item.motivo_reserva && `Actividad: ${item.motivo_reserva}`,
+      item.motivo_decision && `Motivo: ${item.motivo_decision}`,
+      item.motivo_cancelacion && `Cancelación: ${item.motivo_cancelacion}`,
+    ].filter(Boolean).join(' · ');
+  }
+
   statusLabel(status: ReservationRequest['estado']) {
     return { solicitada: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada', finalizada: 'Finalizada' }[status];
   }
 
-  formatDate(value: string) { return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(new Date(value)); }
-  formatTime(value: string) { return new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(new Date(value)); }
 
   private defaultDate() {
     const tomorrow = new Date();

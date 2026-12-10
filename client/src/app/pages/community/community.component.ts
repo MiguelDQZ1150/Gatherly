@@ -1,5 +1,5 @@
-import { Component, Input, OnDestroy, OnInit, computed, inject, output, signal, HostListener } from '@angular/core';
-import { BrandComponent } from '../../shared/brand/brand.component';
+import { Component, Input, OnDestroy, OnInit, computed, inject, output, signal } from '@angular/core';
+import { ROLE_LABELS, UI, type Tone } from '../../shared/ui';
 import { FormsModule } from '@angular/forms';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
 import { type Announcement, type AnnouncementInput, type CommunityPost, type CommunityReaction, type CommunityTower, CommunityService } from './community.service';
@@ -9,7 +9,7 @@ interface SelectedPhoto { id: string; name: string; previewUrl: string; dataUrl:
 @Component({
   selector: 'app-community',
   standalone: true,
-  imports: [BrandComponent, FormsModule],
+  imports: [...UI, FormsModule],
   templateUrl: './community.component.html',
   styleUrl: './community.component.css',
 })
@@ -52,6 +52,11 @@ export class CommunityComponent implements OnInit, OnDestroy {
   commentDrafts: Record<string, string> = {};
 
   get isAdmin() { return this.profile.role === 'administrador'; }
+  get roleName() { return ROLE_LABELS[this.profile.role ?? ''] ?? 'Comunidad'; }
+  get selectedPhotoUrls() { return this.selectedPhotos.map(photo => photo.previewUrl); }
+  typeTone(type: CommunityPost['tipo']): Tone {
+    return ({ general: 'info', pregunta: 'warning', actividad: 'success', recomendacion: 'teal' } as Record<string, Tone>)[type] ?? 'neutral';
+  }
   get firstName() { return this.profile.name.split(/\s+/)[0] || 'Comunidad'; }
 
   ngOnInit() { void this.reload(); }
@@ -251,9 +256,6 @@ export class CommunityComponent implements OnInit, OnDestroy {
   typeLabel(type: CommunityPost['tipo']) { return this.typeOptions.find(option => option.value === type)?.label ?? 'Conversación'; }
   typeEmoji(type: CommunityPost['tipo']) { return this.typeOptions.find(option => option.value === type)?.emoji ?? '💬'; }
   formatFileSize(bytes: number) { return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`; }
-  formatDate(value: string) { return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
   private errorText(error: unknown) { return error instanceof Error ? error.message : 'No se pudo completar la operación.'; }
 
-  /** Esc cierra el modal abierto, igual que el botón Cancelar. */
-  @HostListener('document:keydown.escape') onEscape() { if (this.announcementMode() !== 'closed') this.closeAnnouncement(); }
 }

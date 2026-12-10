@@ -1,49 +1,13 @@
-:host {
-  display: block;
-  min-height: 100vh;
-}
-.restricted-shell {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 30px;
-  background: var(--color-canvas);
-  text-align: center;
-}
-.restricted-shell > img {
-  width: 160px;
-  height: 108px;
-  object-fit: contain;
-  margin-bottom: 20px;
-}
-.restricted-icon {
-  width: 58px;
-  height: 58px;
+.restricted {
   display: grid;
   place-items: center;
-  border-radius: var(--radius-xl);
-  background: #e8f2ff;
-  color: var(--color-brand-500);
-  font-size: 27px;
+  padding: var(--space-6);
 }
-.restricted-shell .eyebrow {
-  margin: 20px 0 7px;
-}
-.restricted-shell h1 {
-  max-width: 430px;
-  margin: 0;
-  color: var(--color-ink);
-  font-size: 28px;
-  letter-spacing: -0.04em;
-}
-.restricted-shell > p:not(.eyebrow) {
-  max-width: 430px;
-  color: var(--color-text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.restricted-shell .primary-button {
-  max-width: 300px;
+.restricted__card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 30rem;
+  padding: var(--space-8, 2.5rem) var(--space-6);
+  text-align: center;
 }
