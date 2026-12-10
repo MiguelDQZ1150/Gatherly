@@ -67,7 +67,11 @@ export class MaintenanceComponent implements OnInit {
   readonly pageStart = computed(() => this.filteredTasks().length ? (Math.min(this.currentPage(),this.totalPages())-1)*this.pageSize+1 : 0);
   readonly pageEnd = computed(() => Math.min(this.pageStart()+this.pageSize-1,this.filteredTasks().length));
   readonly currentActionTask = computed(() => this.tasks().find(task => (task.asignacion_id ?? task.novedad_id) === this.actionTaskId()) ?? null);
-  readonly currentLogTask = computed(() => this.tasks().find(task => task.asignacion_id === this.logTaskId()) ?? null);
+  readonly currentLogTask = computed(() => {
+    const id = this.logTaskId();
+    // Sin modal abierto no hay tarea: comparar null con asignacion_id null abría el modal con cualquier reporte sin asignar.
+    return id ? this.tasks().find(task => task.asignacion_id === id) ?? null : null;
+  });
 
   draft = { categoriaId: '', tipoUbicacion: 'area_comun', torreId: '', apartamentoId: '', tecnicoId: '', descripcion: '', ubicacion: '', programadaEn: '' };
   reportDraft = { categoriaId: '', tipoUbicacion: 'area_comun', torreId: '', apartamentoId: '', descripcion: '', ubicacion: '' };

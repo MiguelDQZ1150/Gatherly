@@ -100,6 +100,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     window.addEventListener('popstate', this.onPopState);
+    // La recuperación de contraseña no necesita sesión: un enlace directo la abre.
+    if (this.requestedPage === 'recovery') this.currentPage = 'recovery';
     this.authSubscription = this.auth.listenForRecovery(() => this.zone.run(() => {
       this.clearRecoveryUrl();
       this.page = 'reset';
