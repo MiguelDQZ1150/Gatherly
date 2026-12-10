@@ -41,3 +41,18 @@ export async function idDe(correo: string): Promise<string> {
   const { rows } = await database.query('select id::text from public.usuarios where correo=$1', [correo]);
   return rows[0].id;
 }
+
+/** Apartamento 202 de T-PRUEBAS ocupado por el residente desde hace 30 días (se rehace en cada llamada). */
+export async function ocupacionAntigua(): Promise<{ apartamentoId: string; residenteId: string }> {
+  const { residenteId, adminId } = await apartamentoConResidente();
+  const torre = await database.query("select id from public.torres where codigo='T-PRUEBAS'");
+  let apto = await database.query("select id::text from public.apartamentos where torre_id=$1 and codigo='202'", [torre.rows[0].id]);
+  if (!apto.rowCount) apto = await database.query("insert into public.apartamentos(torre_id,codigo,piso) values($1,'202',2) returning id::text", [torre.rows[0].id]);
+  const apartamentoId = apto.rows[0].id;
+  await database.query('delete from public.ocupaciones where apartamento_id=$1', [apartamentoId]);
+  await database.query(`insert into public.ocupaciones(apartamento_id,ocupante_id,tipo,vigencia,registrada_por)
+    values($1,$2,'inquilino',daterange(current_date - 30,null),$3)`, [apartamentoId, residenteId, adminId]);
+  // Datos que exige la vinculación de residentes.
+  await database.query("update public.usuarios set tipo_identificacion='cc',numero_identificacion='100200300',telefono='3001234567' where id=$1 and numero_identificacion is null", [residenteId]);
+  return { apartamentoId, residenteId };
+}

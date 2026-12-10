@@ -34,7 +34,7 @@
         @else {
           <div class="table-scroll association-table-wrap">
             <table class="association-table">
-              <thead><tr><th scope="col">Apartamento</th><th scope="col">Residente asignado</th><th scope="col">Identificación</th><th scope="col">Contacto</th><th scope="col">Vínculo</th><th scope="col">Estado</th></tr></thead>
+              <thead><tr><th scope="col">Apartamento</th><th scope="col">Residente asignado</th><th scope="col">Identificación</th><th scope="col">Contacto</th><th scope="col">Vínculo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
               <tbody>
                 @for (apartment of paginatedApartments(); track apartment.id) {
                   <tr>
@@ -45,12 +45,14 @@
                       <td><span>{{ resident.telefono || 'Sin teléfono' }}</span><small>{{ resident.correo }}</small></td>
                       <td><span class="relationship-pill">{{ relationshipLabel(resident.relacion) }}</span></td>
                       <td><span class="association-status assigned"><i></i>Asignado</span></td>
+                      <td><div class="association-row-actions"><button type="button" class="secondary" (click)="openEnd(apartment)">Finalizar</button><button type="button" class="secondary" (click)="openHistory(apartment)">Historial</button></div></td>
                     } @else {
                       <td colspan="4"><span class="unlinked-resident">Este apartamento aún no tiene residente asociado.</span></td>
                       <td><span class="association-status available"><i></i>Disponible</span></td>
+                      <td><div class="association-row-actions"><button type="button" class="secondary" (click)="openHistory(apartment)">Historial</button></div></td>
                     }
                   </tr>
-                } @empty { <tr><td class="association-no-results" colspan="6">{{ apartments().length ? 'No hay coincidencias para la búsqueda.' : 'Esta torre todavía no tiene apartamentos.' }}</td></tr> }
+                } @empty { <tr><td class="association-no-results" colspan="7">{{ apartments().length ? 'No hay coincidencias para la búsqueda.' : 'Esta torre todavía no tiene apartamentos.' }}</td></tr> }
               </tbody>
             </table>
           </div>
@@ -126,6 +128,43 @@
           </label>
           <footer class="association-modal-actions"><button type="button" class="association-cancel" (click)="closeAssociationModal()" [disabled]="saving()">Cancelar</button><button class="primary" type="submit" [disabled]="saving() || !residentId() || !modalApartment()">{{ saving() ? 'Guardando vínculo…' : 'Confirmar asociación' }}</button></footer>
         </form>
+      </section>
+    </div>
+  }
+  @if (endingApartment(); as apartment) {
+    <div class="association-modal-backdrop">
+      <section class="association-modal" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <header class="association-modal-heading"><div><p>CAMBIO DE OCUPANTE</p><h2 id="end-title">Finalizar ocupación</h2><span>Apartamento {{ apartment.codigo }} · {{ linkedResident(apartment.id)?.nombre }}</span></div><button type="button" class="association-modal-close" aria-label="Cerrar" (click)="closeEnd()" [disabled]="saving()">×</button></header>
+        <form class="association-modal-form" (ngSubmit)="confirmEnd()">
+          <p class="association-intro">La ocupación queda en el historial con la fecha de hoy y el apartamento queda disponible para un nuevo vínculo. Si se registró hoy por error, se elimina.</p>
+          <label>Motivo<textarea name="endReason" [(ngModel)]="endReason" required minlength="3" maxlength="500" rows="3" placeholder="Por ejemplo: terminó el contrato de arriendo"></textarea></label>
+          @if (linkedResident(apartment.id)?.relacion === 'propietario') { <label class="association-check"><input type="checkbox" name="endTitle" [(ngModel)]="endTitle"> También deja de ser propietario (venta del apartamento)</label> }
+          @if (modalError()) { <p class="association-error" role="alert">{{ modalError() }}</p> }
+          <div class="association-modal-actions"><button type="button" class="secondary" (click)="closeEnd()" [disabled]="saving()">Cancelar</button><button type="submit" [disabled]="saving() || endReason.trim().length < 3">{{ saving() ? 'Guardando…' : 'Finalizar ocupación' }}</button></div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (historyApartment(); as apartment) {
+    <div class="association-modal-backdrop">
+      <section class="association-modal" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <header class="association-modal-heading"><div><p>HISTORIAL DE OCUPACIÓN</p><h2 id="history-title">Apartamento {{ apartment.codigo }}</h2><span>Ocupantes y propietarios, del más reciente al más antiguo.</span></div><button type="button" class="association-modal-close" aria-label="Cerrar" (click)="closeHistory()">×</button></header>
+        <div class="association-modal-form">
+          @if (historyLoading()) { <p role="status">Cargando historial…</p> }
+          @else if (modalError()) { <p class="association-error" role="alert">{{ modalError() }}</p> }
+          @else if (!history().length) { <p class="association-intro">Este apartamento no tiene vinculaciones registradas.</p> }
+          @else {
+            <ol class="occupancy-history">
+              @for (entry of history(); track $index) {
+                <li [class.current]="entry.vigente"><strong>{{ entry.nombre }}</strong> <span class="relationship-pill">{{ entry.registro === 'titularidad' ? 'Titular' : relationshipLabel($any(entry.relacion)) }}</span>
+                  <small>{{ formatDay(entry.desde) }} – {{ entry.vigente ? 'actualidad' : formatDay(entry.hasta) }} · registró {{ entry.registrada_por }}@if (entry.finalizada_por) { · finalizó {{ entry.finalizada_por }} }</small>
+                  @if (entry.motivo_fin) { <small>Motivo: {{ entry.motivo_fin }}</small> }</li>
+              }
+            </ol>
+          }
+          <div class="association-modal-actions"><button type="button" class="secondary" (click)="closeHistory()">Cerrar</button></div>
+        </div>
       </section>
     </div>
   }

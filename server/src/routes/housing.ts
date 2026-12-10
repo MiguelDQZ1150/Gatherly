@@ -69,4 +69,55 @@ housing.post('/apartments/:apartmentId/resident',async(req,res)=>{
   }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
 });
 
-housing.use(moduleErrors({ module: 'viviendas', validation: 'Revisa el residente y el tipo de vinculación.', fallback: [500, 'No se pudo vincular el residente al apartamento.'], translate: e => e.code === '23P01' ? [409, 'Ya existe una ocupación vigente para ese apartamento.'] : undefined }));
+const endInput=z.object({motivo:z.string().trim().min(3).max(500),finalizarTitularidad:z.boolean().default(false)});
+const apartmentParam=z.string().regex(/^[1-9]\d{0,17}$/);
+
+// CU-013: finaliza la ocupación vigente y conserva el historial.
+// Una ocupación registrada hoy se trata como corrección y se elimina (un rango de un día vacío no es válido).
+housing.post('/apartments/:apartmentId/end-occupancy',async(req,res)=>{
+  const admin=res.locals.profile as AdminProfile;
+  const apartmentId=apartmentParam.parse(req.params.apartmentId);
+  const input=endInput.parse(req.body);
+  const db=await database.connect();
+  try{
+    await db.query('BEGIN');
+    const current=await db.query(`select o.id::text,o.ocupante_id::text,o.tipo::text,lower(o.vigencia)>=current_date as empezo_hoy
+      from public.ocupaciones o where o.apartamento_id=$1 and o.vigencia @> current_date for update`,[apartmentId]);
+    if(!current.rowCount)throw new Problem(404,'El apartamento no tiene una ocupación vigente.');
+    const occupancy=current.rows[0];
+    if(occupancy.empezo_hoy)await db.query('delete from public.ocupaciones where id=$1',[occupancy.id]);
+    else await db.query(`update public.ocupaciones set vigencia=daterange(lower(vigencia),current_date,'[)'),finalizada_por=$2,motivo_fin=$3 where id=$1`,[occupancy.id,admin.id,input.motivo]);
+    if(input.finalizarTitularidad){
+      const title=await db.query(`select id::text,lower(vigencia)>=current_date as empezo_hoy from public.titularidades
+        where apartamento_id=$1 and vigencia @> current_date for update`,[apartmentId]);
+      if(title.rowCount){
+        if(title.rows[0].empezo_hoy)await db.query('delete from public.titularidades where id=$1',[title.rows[0].id]);
+        else await db.query(`update public.titularidades set vigencia=daterange(lower(vigencia),current_date,'[)'),motivo_fin=$2 where id=$1`,[title.rows[0].id,input.motivo]);
+      }
+    }
+    await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
+      values($1,'ocupaciones',$2,$3,$4)`,[admin.id,occupancy.id,occupancy.empezo_hoy?'corregir_ocupacion':'finalizar_ocupacion',
+      {apartamentoId:apartmentId,ocupanteId:occupancy.ocupante_id,motivo:input.motivo,finalizarTitularidad:input.finalizarTitularidad}]);
+    await db.query('COMMIT');
+    res.json({apartamento_id:apartmentId,eliminada:occupancy.empezo_hoy});
+  }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
+});
+
+// CU-046: ocupantes y propietarios anteriores y vigentes de un apartamento.
+housing.get('/apartments/:apartmentId/history',async(req,res)=>{
+  const apartmentId=apartmentParam.parse(req.params.apartmentId);
+  const {rows}=await database.query(`
+    select 'ocupacion' as registro,o.tipo::text as relacion,u.nombre,lower(o.vigencia) as desde,upper(o.vigencia) as hasta,
+      o.vigencia @> current_date as vigente,o.motivo_fin,reg.nombre as registrada_por,fin.nombre as finalizada_por
+    from public.ocupaciones o join public.usuarios u on u.id=o.ocupante_id
+    join public.usuarios reg on reg.id=o.registrada_por left join public.usuarios fin on fin.id=o.finalizada_por
+    where o.apartamento_id=$1
+    union all
+    select 'titularidad','propietario',u.nombre,lower(t.vigencia),upper(t.vigencia),t.vigencia @> current_date,t.motivo_fin,reg.nombre,null
+    from public.titularidades t join public.usuarios u on u.id=t.propietario_id join public.usuarios reg on reg.id=t.registrada_por
+    where t.apartamento_id=$1
+    order by desde desc,registro`,[apartmentId]);
+  res.json(rows);
+});
+
+housing.use(moduleErrors({ module: 'viviendas', validation: 'Revisa el residente y el tipo de vinculación.', fallback: [500, 'No se pudo vincular el residente al apartamento.'], translate: e => e.code === '23P01' ? [409, 'Ya existe una ocupación vigente para ese apartamento.'] : e.code === '23503' ? [409, 'Esta ocupación ya tiene registros asociados; finalízala a partir de mañana.'] : undefined }));

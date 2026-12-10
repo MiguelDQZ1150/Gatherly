@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HousingService, towerLabel, type Apartment, type ApartmentResident, type ResidentAccount, type Tower } from './housing.service';
+import { HousingService, towerLabel, type Apartment, type ApartmentResident, type ResidentAccount, type Tower, type OccupancyHistoryEntry } from './housing.service';
 
 @Component({
   selector: 'app-housing-associations',
@@ -187,6 +187,38 @@ export class HousingAssociationsComponent implements OnInit {
   cancelBackdropPointer() { this.backdropPointerStarted = false; }
 
   linkedResident(id: number): ApartmentResident | undefined { return this.associations()[String(id)]; }
+  // CU-013 y CU-046: finalizar ocupación e historial del apartamento.
+  readonly endingApartment = signal<Apartment | null>(null);
+  readonly historyApartment = signal<Apartment | null>(null);
+  readonly history = signal<OccupancyHistoryEntry[]>([]);
+  readonly historyLoading = signal(false);
+  endReason = '';
+  endTitle = false;
+
+  openEnd(apartment: Apartment) { this.endingApartment.set(apartment); this.endReason = ''; this.endTitle = false; this.modalError.set(''); }
+  closeEnd() { if (!this.saving()) this.endingApartment.set(null); }
+  async confirmEnd() {
+    const apartment = this.endingApartment();
+    if (!apartment || this.saving() || this.endReason.trim().length < 3) return;
+    this.saving.set(true); this.modalError.set('');
+    try {
+      const result = await this.housing.endOccupancy(apartment.id, this.endReason.trim(), this.endTitle);
+      this.endingApartment.set(null);
+      this.notice.set(result.eliminada ? `Vinculación del apartamento ${apartment.codigo} corregida (se había registrado hoy).` : `Ocupación del apartamento ${apartment.codigo} finalizada; queda en el historial.`);
+      const towerId = this.selectedId();
+      if (towerId) await this.selectTower(towerId);
+    } catch (error) { this.modalError.set(error instanceof Error ? error.message : 'No se pudo finalizar la ocupación.'); }
+    finally { this.saving.set(false); }
+  }
+  async openHistory(apartment: Apartment) {
+    this.historyApartment.set(apartment); this.history.set([]); this.historyLoading.set(true); this.modalError.set('');
+    try { this.history.set(await this.housing.history(apartment.id)); }
+    catch (error) { this.modalError.set(error instanceof Error ? error.message : 'No se pudo cargar el historial.'); }
+    finally { this.historyLoading.set(false); }
+  }
+  closeHistory() { this.historyApartment.set(null); }
+  formatDay(value: string | null) { return value ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(new Date(`${value.slice(0, 10)}T12:00:00`)) : 'Actualidad'; }
+
   relationshipLabel(value: 'inquilino' | 'propietario') { return value === 'inquilino' ? 'Inquilino' : 'Propietario residente'; }
   identificationLabel(value: string | null) { return ({ cc: 'C.C.', ce: 'C.E.', pasaporte: 'Pasaporte', otro: 'Otro' } as Record<string, string>)[value ?? ''] ?? 'Identificación'; }
 

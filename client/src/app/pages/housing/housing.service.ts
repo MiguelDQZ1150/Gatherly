@@ -9,6 +9,8 @@ export interface Apartment { id: number; codigo: string; piso: number | null }
 export interface ResidentAccount { id: string; nombre: string; tipo_identificacion: string | null; numero_identificacion: string | null; telefono: string | null; correo: string; perfil_completo: boolean; }
 export interface ApartmentResident { apartamento_id?: string; residente_id: string; nombre: string; tipo_identificacion: string | null; numero_identificacion: string | null; telefono: string | null; correo?: string; relacion: 'inquilino'|'propietario'; }
 
+export interface OccupancyHistoryEntry { registro: 'ocupacion'|'titularidad'; relacion: string; nombre: string; desde: string; hasta: string|null; vigente: boolean; motivo_fin: string|null; registrada_por: string; finalizada_por: string|null; }
+
 @Injectable({ providedIn: 'root' })
 export class HousingService {
   private readonly db = inject(SUPABASE_CLIENT);
@@ -24,6 +26,10 @@ export class HousingService {
 
   residents(){return this.adminRequest<ResidentAccount[]>('/residents');}
   associations(towerId:number){return this.adminRequest<ApartmentResident[]>(`/associations?towerId=${towerId}`);}
+  endOccupancy(apartmentId:number,motivo:string,finalizarTitularidad:boolean){
+    return this.adminRequest<{eliminada:boolean}>(`/apartments/${apartmentId}/end-occupancy`,'POST',{motivo,finalizarTitularidad});
+  }
+  history(apartmentId:number){return this.adminRequest<OccupancyHistoryEntry[]>(`/apartments/${apartmentId}/history`);}
   associateResident(apartmentId:number,residenteId:string,relacion:'inquilino'|'propietario'){
     return this.adminRequest<ApartmentResident>(`/apartments/${apartmentId}/resident`,'POST',{residenteId,relacion});
   }
