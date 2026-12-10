@@ -8,6 +8,69 @@ Gatherly es una aplicación web progresiva (PWA) para facilitar la comunicación
 - **Node.js y TypeScript:** servidor y lógica de negocio.
 - **Supabase y PostgreSQL:** servicios de datos y persistencia.
 
+## Puesta en marcha
+
+### Requisitos
+
+- Node.js 22 o superior (`nvm use` toma la versión de `.nvmrc`). `@supabase/supabase-js` no funciona en Node 20.
+- Docker, para la base de datos local.
+- La CLI de Supabase se usa con `npx`; no hace falta instalarla.
+
+### Base de datos local (recomendado para desarrollar)
+
+```bash
+npm install
+npm run db:start                 # Supabase en Docker: aplica migraciones y supabase/seed.sql
+node scripts/local-env.mjs       # crea .env con las claves locales
+npm run dev:local                # API en :3000 y Angular en :4200 contra la base local
+```
+
+- Studio (explorador de la base): http://localhost:54323
+- `npm run db:reset` borra la base local y la recrea desde cero (migraciones + seed).
+- `npm run db:stop` detiene los contenedores.
+
+Cuentas de prueba que crea `supabase/seed.sql` (solo existen en la base local):
+
+| Correo | Rol |
+|---|---|
+| `administrador@gatherly.test` | Administrador |
+| `residente@gatherly.test` | Residente |
+| `portero@gatherly.test` | Portero |
+| `mantenimiento@gatherly.test` | Mantenimiento |
+
+Todas usan la contraseña local `Gatherly-Local-2026`.
+
+### Base de datos del equipo (Supabase en la nube)
+
+Copia `.env.example` como `.env`, rellena los datos del proyecto y ejecuta `npm run dev`. Angular usa `client/src/environments/environment.ts`, que apunta al proyecto del equipo.
+
+Las migraciones nuevas se aplican con `npx supabase@3.6.0 db push` (requiere `supabase link` al proyecto). El seed nunca se aplica en remoto.
+
+### Pruebas
+
+```bash
+npm test          # pruebas del servidor (Vitest) contra la base local
+npm run typecheck # revisión de tipos del servidor
+```
+
+Las pruebas necesitan la base local con el seed (`npm run db:reset` si cambiaste datos de prueba). GitHub Actions las ejecuta en cada pull request (`.github/workflows/ci.yml`).
+
+### Variables de entorno
+
+| Variable | Para qué sirve |
+|---|---|
+| `PORT` | Puerto de la API (3000). |
+| `CLIENT_ORIGIN` | Origen permitido por CORS (la URL de Angular). |
+| `TRUST_PROXY` | Proxies delante del servidor, para leer la IP real en el límite de peticiones. |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Proyecto de Supabase; la clave publicable valida sesiones. |
+| `SUPABASE_SECRET_KEY` | Clave secreta: crear cuentas en Auth y gestionar fotos en Storage. Solo en el servidor. |
+| `DATABASE_*` | Conexión directa a PostgreSQL que usa la API. |
+| `DATABASE_SSL` | `require` en la nube, `disable` en la base local. |
+
+### Seguridad de la base de datos
+
+Todas las tablas de `public` tienen RLS activado y el rol `anon` no tiene permisos. La API Express accede como `postgres`; el navegador solo lee y escribe directamente `torres` y `apartamentos` (pantalla Viviendas), con políticas para el administrador. Toda tabla nueva debe activar RLS en su propia migración.
+
 ## Paleta de colores
 
 | Color | Uso | Hexadecimal |
@@ -34,5 +97,9 @@ Gatherly es una aplicación web progresiva (PWA) para facilitar la comunicación
   - `client/src/app/shared/auth-layout/`: diseño compartido para las pantallas de acceso.
   - `client/public/images/`: imágenes del proyecto, incluido el logo oficial Gatherly.
 - `server/`: API y lógica de negocio del servidor Node.js.
-- `supabase/`: migraciones y esquema PostgreSQL.
+  - `server/src/app.ts`: aplicación Express (seguridad, límites y módulos).
+  - `server/src/http.ts`: sesión, roles y manejo de errores compartidos por los módulos.
+  - `server/src/routes/`: un módulo por área (usuarios, visitas, reservas...).
+  - `server/test/`: pruebas automáticas.
+- `supabase/`: migraciones, `seed.sql` con datos de prueba y configuración local (`config.jsonc`).
 - `scripts/`: herramientas auxiliares del proyecto.

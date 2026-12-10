@@ -2,13 +2,27 @@
   "name": "gatherly",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c blue,green \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "npm --workspace server run dev",
     "dev:client": "npm --workspace client start",
     "build": "npm run build --workspace server && npm run build --workspace client",
-    "start": "npm --workspace server start"
+    "start": "npm --workspace server start",
+    "dev:local": "concurrently -k -n API,WEB -c blue,green \"npm run dev:server\" \"npm --workspace client run start:local\"",
+    "test": "npm --workspace server test",
+    "typecheck": "npm --workspace server run typecheck",
+    "db:start": "npx supabase@3.6.0 start",
+    "db:reset": "npx supabase@3.6.0 db reset",
+    "db:stop": "npx supabase@3.6.0 stop"
   },
-  "devDependencies": {"concurrently": "^9.2.1"}
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }
