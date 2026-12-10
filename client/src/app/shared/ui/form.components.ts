@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from "@angular/core";
-import { IconComponent, type IconName } from "../icon/icon.component";
+import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { IconComponent, type IconName } from '../icon/icon.component';
 
 /**
  * Campo de formulario. Se aplica sobre la etiqueta para que el control quede asociado sin ids:
@@ -7,10 +7,10 @@ import { IconComponent, type IconName } from "../icon/icon.component";
  * El estilo de los controles está en styles/components.css (`.field input`, `.field select`…).
  */
 @Component({
-  selector: "label[appField]",
+  selector: 'label[appField]',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "field", "[class.field--invalid]": "!!error()" },
+  host: { class: 'field', '[class.field--invalid]': '!!error()' },
   template: `
     <span class="field__label"
       >{{ label() }}
@@ -28,14 +28,14 @@ import { IconComponent, type IconName } from "../icon/icon.component";
 })
 export class FieldComponent {
   readonly label = input.required<string>();
-  readonly hint = input("");
-  readonly error = input("");
+  readonly hint = input('');
+  readonly error = input('');
   readonly optional = input(false);
 }
 
 /** Buscador con icono: `<app-search-field [(value)]="search" placeholder="Buscar…" />`. */
 @Component({
-  selector: "app-search-field",
+  selector: 'app-search-field',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,9 +81,9 @@ export class FieldComponent {
   `,
 })
 export class SearchFieldComponent {
-  readonly value = model("");
-  readonly placeholder = input("Buscar…");
-  readonly label = input("");
+  readonly value = model('');
+  readonly placeholder = input('Buscar…');
+  readonly label = input('');
 }
 
 export interface TabItem {
@@ -95,7 +95,7 @@ export interface TabItem {
 
 /** Pestañas segmentadas; en móvil se desplazan en horizontal. */
 @Component({
-  selector: "app-tabs",
+  selector: 'app-tabs',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -179,8 +179,8 @@ export interface TabItem {
 })
 export class TabsComponent {
   readonly items = input.required<TabItem[]>();
-  readonly selected = input<string>("");
-  readonly label = input("Secciones");
+  readonly selected = input<string>('');
+  readonly label = input('Secciones');
   readonly selectedChange = output<string>();
   protected select(key: string) {
     if (key !== this.selected()) this.selectedChange.emit(key);

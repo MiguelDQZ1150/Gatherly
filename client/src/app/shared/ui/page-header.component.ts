@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
-import { BrandComponent } from "../brand/brand.component";
-import { IconComponent, type IconName } from "../icon/icon.component";
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { BrandComponent } from '../brand/brand.component';
+import { IconComponent, type IconName } from '../icon/icon.component';
 
 /** Nombre visible de cada rol, para el chip de la barra superior. */
 export const ROLE_LABELS: Record<string, string> = {
-  administrador: "Administración",
-  portero: "Portería",
-  residente: "Residente",
-  mantenimiento: "Mantenimiento",
+  administrador: 'Administración',
+  portero: 'Portería',
+  residente: 'Residente',
+  mantenimiento: 'Mantenimiento',
 };
 
 /**
@@ -18,7 +18,7 @@ export const ROLE_LABELS: Record<string, string> = {
  * Contenido que monta sobre el borde inferior (pestañas): `<nav headerBelow>`.
  */
 @Component({
-  selector: "app-page-header",
+  selector: 'app-page-header',
   standalone: true,
   imports: [BrandComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -140,7 +140,7 @@ export const ROLE_LABELS: Record<string, string> = {
       height: 22rem;
       border: 2rem solid #2b8aed40;
       border-radius: 50%;
-      content: "";
+      content: '';
       pointer-events: none;
     }
     .hero__inner {
@@ -228,10 +228,10 @@ export const ROLE_LABELS: Record<string, string> = {
 })
 export class PageHeaderComponent {
   readonly title = input.required<string>();
-  readonly eyebrow = input("");
-  readonly description = input("");
+  readonly eyebrow = input('');
+  readonly description = input('');
   readonly icon = input<IconName | null>(null);
-  readonly backLabel = input("Volver al inicio");
+  readonly backLabel = input('Volver al inicio');
   readonly backDisabled = input(false);
   /** Rol de quien navega (clave de la base de datos o texto libre). */
   readonly role = input<string | null>(null);

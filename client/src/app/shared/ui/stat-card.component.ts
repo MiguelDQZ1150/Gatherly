@@ -1,19 +1,18 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
-import { IconComponent, type IconName } from "../icon/icon.component";
-import { TONE_STYLES, type Tone } from "./tone";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { IconComponent, type IconName } from '../icon/icon.component';
+import { TONE_STYLES, type Tone } from './tone';
 
 /** Cifra resumida con icono y etiqueta (por ejemplo, «Por iniciar · 20»). */
 @Component({
-  selector: "app-stat-card",
+  selector: 'app-stat-card',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[attr.data-tone]": "tone()" },
+  host: { '[attr.data-tone]': 'tone()' },
   template: `
     <span class="icon" aria-hidden="true"><app-icon [name]="icon()" /></span>
     <div>
-      <small>{{ label() }}</small
-      ><strong>{{ value() }}</strong>
+      <small>{{ label() }}</small><strong>{{ value() }}</strong>
     </div>
   `,
   styles: [
@@ -58,6 +57,6 @@ import { TONE_STYLES, type Tone } from "./tone";
 export class StatCardComponent {
   readonly icon = input.required<IconName>();
   readonly label = input.required<string>();
-  readonly value = input<string | number>("");
-  readonly tone = input<Tone>("info");
+  readonly value = input<string | number>('');
+  readonly tone = input<Tone>('info');
 }

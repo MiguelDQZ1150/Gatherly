@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** Banda de bienvenida de los paneles de inicio, con la ilustración de edificios. */
 @Component({
-  selector: "app-welcome-banner",
+  selector: 'app-welcome-banner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -45,7 +45,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
       height: 20rem;
       border: 2rem solid #2b8aed33;
       border-radius: 50%;
-      content: "";
+      content: '';
     }
     .copy {
       position: relative;
@@ -144,7 +144,7 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
   `,
 })
 export class WelcomeBannerComponent {
-  readonly kicker = input("");
+  readonly kicker = input('');
   readonly title = input.required<string>();
-  readonly description = input("");
+  readonly description = input('');
 }

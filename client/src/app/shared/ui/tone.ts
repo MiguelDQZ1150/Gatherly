@@ -1,5 +1,5 @@
 /** Tonos de color compartidos por tarjetas, insignias y avisos. */
-export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "teal";
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'teal';
 
 /** Fondo y color de texto de cada tono, como declaraciones CSS para `:host([data-tone=…])`. */
 export const TONE_STYLES = `

@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
-import { AvatarComponent } from "./avatar.component";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { AvatarComponent } from './avatar.component';
 
 /**
  * Fila de una lista (visitas, paquetes, solicitudes): avatar, título, datos y estado a la derecha.
  * Estado o cifra a la derecha: `<app-status-badge itemEnd>`. Botones y formularios en línea: contenido normal.
  */
 @Component({
-  selector: "app-list-item",
+  selector: 'app-list-item',
   standalone: true,
   imports: [AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,8 +89,8 @@ import { AvatarComponent } from "./avatar.component";
 })
 export class ListItemComponent {
   readonly title = input.required<string>();
-  readonly subtitle = input("");
-  readonly meta = input("");
+  readonly subtitle = input('');
+  readonly meta = input('');
   /** Nombre del que se sacan las iniciales; vacío para no mostrar avatar. */
-  readonly avatar = input("");
+  readonly avatar = input('');
 }

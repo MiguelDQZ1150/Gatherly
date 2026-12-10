@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
-import { BrandComponent } from "../brand/brand.component";
-import { IconComponent } from "../icon/icon.component";
-import { AvatarComponent } from "./avatar.component";
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { BrandComponent } from '../brand/brand.component';
+import { IconComponent } from '../icon/icon.component';
+import { AvatarComponent } from './avatar.component';
 
 /** Barra superior de los paneles de inicio: logo, notificaciones, perfil y salir. */
 @Component({
-  selector: "app-app-bar",
+  selector: 'app-app-bar',
   standalone: true,
   imports: [BrandComponent, IconComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,7 +134,7 @@ import { AvatarComponent } from "./avatar.component";
 })
 export class AppBarComponent {
   readonly name = input.required<string>();
-  readonly roleLabel = input("");
+  readonly roleLabel = input('');
   readonly unread = input(0);
   readonly showSignOut = input(true);
   readonly notifications = output<void>();

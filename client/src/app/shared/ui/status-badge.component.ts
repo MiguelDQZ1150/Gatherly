@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
-import { TONE_STYLES, type Tone } from "./tone";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TONE_STYLES, type Tone } from './tone';
 
 /** Insignia de estado: `<app-status-badge tone="success">Activo</app-status-badge>`. */
 @Component({
-  selector: "app-status-badge",
+  selector: 'app-status-badge',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[attr.data-tone]": "tone()" },
+  host: { '[attr.data-tone]': 'tone()' },
   template: `<ng-content />`,
   styles: [
     TONE_STYLES,
@@ -29,11 +29,11 @@ import { TONE_STYLES, type Tone } from "./tone";
         height: 6px;
         border-radius: 50%;
         background: currentColor;
-        content: "";
+        content: '';
       }
     `,
   ],
 })
 export class StatusBadgeComponent {
-  readonly tone = input<Tone>("neutral");
+  readonly tone = input<Tone>('neutral');
 }

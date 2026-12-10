@@ -1,17 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { IconComponent, type IconName } from "../icon/icon.component";
-import { TONE_STYLES, type Tone } from "./tone";
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { IconComponent, type IconName } from '../icon/icon.component';
+import { TONE_STYLES, type Tone } from './tone';
 
 /**
  * Aviso en línea. Los errores se anuncian de inmediato (role="alert");
  * el resto, con cortesía (role="status").
  */
 @Component({
-  selector: "app-alert",
+  selector: 'app-alert',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[attr.data-tone]": "tone()", "[attr.role]": "tone() === 'danger' ? 'alert' : 'status'" },
+  host: { '[attr.data-tone]': 'tone()', '[attr.role]': "tone() === 'danger' ? 'alert' : 'status'" },
   template: `<app-icon [name]="iconName()" />
     <div class="text"><ng-content /></div>
     <ng-content select="[alertAction]" />`,
@@ -41,19 +41,19 @@ import { TONE_STYLES, type Tone } from "./tone";
   ],
 })
 export class AlertComponent {
-  readonly tone = input<Tone>("info");
+  readonly tone = input<Tone>('info');
   protected readonly iconName = computed<IconName>(() =>
-    this.tone() === "success"
-      ? "circle-check"
-      : this.tone() === "danger" || this.tone() === "warning"
-        ? "alert"
-        : "bell",
+    this.tone() === 'success'
+      ? 'circle-check'
+      : this.tone() === 'danger' || this.tone() === 'warning'
+        ? 'alert'
+        : 'bell',
   );
 }
 
 /** Estado vacío de una lista: icono, título y explicación. Acciones dentro como contenido. */
 @Component({
-  selector: "app-empty-state",
+  selector: 'app-empty-state',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,16 +99,16 @@ export class AlertComponent {
   `,
 })
 export class EmptyStateComponent {
-  readonly icon = input<IconName>("list");
+  readonly icon = input<IconName>('list');
   readonly title = input.required<string>();
 }
 
 /** Indicador de carga con texto, anunciado a lectores de pantalla. */
 @Component({
-  selector: "app-loading",
+  selector: 'app-loading',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: "status" },
+  host: { role: 'status' },
   template: `<span class="spinner" aria-hidden="true"></span><span><ng-content /></span>`,
   styles: `
     :host {
@@ -139,10 +139,10 @@ export class LoadingComponent {}
 
 /** Mensaje flotante breve en la parte inferior de la pantalla. */
 @Component({
-  selector: "app-toast",
+  selector: 'app-toast',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: "status", "aria-live": "polite", "[class.visible]": "!!message()" },
+  host: { role: 'status', 'aria-live': 'polite', '[class.visible]': '!!message()' },
   template: `{{ message() }}`,
   styles: `
     :host {
@@ -171,5 +171,5 @@ export class LoadingComponent {}
   `,
 })
 export class ToastComponent {
-  readonly message = input("");
+  readonly message = input('');
 }

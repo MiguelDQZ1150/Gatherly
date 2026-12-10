@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** Título de un bloque fuera de tarjeta: antetítulo, título y descripción, con acciones a la derecha. */
 @Component({
-  selector: "app-section-title",
+  selector: 'app-section-title',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -51,6 +51,6 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 })
 export class SectionTitleComponent {
   readonly title = input.required<string>();
-  readonly eyebrow = input("");
-  readonly description = input("");
+  readonly eyebrow = input('');
+  readonly description = input('');
 }

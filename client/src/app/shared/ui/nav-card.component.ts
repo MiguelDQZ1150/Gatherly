@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
-import { IconComponent, type IconName } from "../icon/icon.component";
-import { TONE_STYLES, type Tone } from "./tone";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { IconComponent, type IconName } from '../icon/icon.component';
+import { TONE_STYLES, type Tone } from './tone';
 
 /**
  * Tarjeta de acceso a una sección: icono, textos, cifra opcional y flecha.
@@ -8,11 +8,11 @@ import { TONE_STYLES, type Tone } from "./tone";
  * `<button appNavCard icon="users" cardTitle="Usuarios" description="…" (click)="…">`.
  */
 @Component({
-  selector: "button[appNavCard], a[appNavCard]",
+  selector: 'button[appNavCard], a[appNavCard]',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "nav-card", "[attr.data-tone]": "tone()", "[class.featured]": "featured()" },
+  host: { class: 'nav-card', '[attr.data-tone]': 'tone()', '[class.featured]': 'featured()' },
   template: `
     <span class="icon" aria-hidden="true"><app-icon [name]="icon()" [strokeWidth]="1.75" /></span>
     <span class="copy">
@@ -156,10 +156,10 @@ import { TONE_STYLES, type Tone } from "./tone";
 export class NavCardComponent {
   readonly icon = input.required<IconName>();
   readonly cardTitle = input.required<string>();
-  readonly description = input("");
-  readonly kicker = input("");
+  readonly description = input('');
+  readonly kicker = input('');
   readonly value = input<string | number | null>(null);
-  readonly valueLabel = input("");
-  readonly tone = input<Tone>("info");
+  readonly valueLabel = input('');
+  readonly tone = input<Tone>('info');
   readonly featured = input(false);
 }

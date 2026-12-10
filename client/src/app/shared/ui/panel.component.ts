@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 let nextId = 0;
 
@@ -8,10 +8,10 @@ let nextId = 0;
  * Con `flush`, el contenido llega a los bordes (tablas y listas).
  */
 @Component({
-  selector: "app-panel",
+  selector: 'app-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: "region", "[attr.aria-labelledby]": "title() ? headingId : null", "[class.flush]": "flush()" },
+  host: { role: 'region', '[attr.aria-labelledby]': 'title() ? headingId : null', '[class.flush]': 'flush()' },
   template: `
     @if (title()) {
       <header class="head">
@@ -110,10 +110,10 @@ let nextId = 0;
   `,
 })
 export class PanelComponent {
-  readonly title = input("");
-  readonly eyebrow = input("");
-  readonly description = input("");
-  readonly step = input("");
+  readonly title = input('');
+  readonly eyebrow = input('');
+  readonly description = input('');
+  readonly step = input('');
   readonly flush = input(false);
   protected readonly headingId = `panel-title-${++nextId}`;
 }

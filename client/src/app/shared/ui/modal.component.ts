@@ -8,8 +8,8 @@ import {
   inject,
   input,
   output,
-} from "@angular/core";
-import { IconComponent } from "../icon/icon.component";
+} from '@angular/core';
+import { IconComponent } from '../icon/icon.component';
 
 let nextId = 0;
 
@@ -19,7 +19,7 @@ let nextId = 0;
  * para no cerrarla al arrastrar una selección de texto). Botones de pie: `<div class="modal-actions">`.
  */
 @Component({
-  selector: "app-modal",
+  selector: 'app-modal',
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,10 +76,10 @@ let nextId = 0;
       box-shadow: var(--shadow-lg);
       animation: rise var(--duration-base) var(--ease);
     }
-    .dialog[data-size="lg"] {
+    .dialog[data-size='lg'] {
       width: min(100%, 52rem);
     }
-    .dialog[data-size="sm"] {
+    .dialog[data-size='sm'] {
       width: min(100%, 26rem);
     }
     .head {
@@ -171,9 +171,9 @@ let nextId = 0;
 })
 export class ModalComponent implements OnInit, OnDestroy {
   readonly title = input.required<string>();
-  readonly eyebrow = input("");
-  readonly description = input("");
-  readonly size = input<"sm" | "md" | "lg">("md");
+  readonly eyebrow = input('');
+  readonly description = input('');
+  readonly size = input<'sm' | 'md' | 'lg'>('md');
   /** Mientras se guarda, la modal no se puede cerrar. */
   readonly closeDisabled = input(false);
   readonly close = output<void>();
@@ -185,17 +185,17 @@ export class ModalComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.previousFocus = document.activeElement as HTMLElement | null;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     queueMicrotask(() => {
       const target = this.host.nativeElement.querySelector(
-        ".body input, .body select, .body textarea, .body button, .close",
+        '.body input, .body select, .body textarea, .body button, .close',
       ) as HTMLElement | null;
       target?.focus();
     });
   }
 
   ngOnDestroy() {
-    document.body.style.overflow = "";
+    document.body.style.overflow = '';
     this.previousFocus?.focus?.();
   }
 
@@ -204,7 +204,7 @@ export class ModalComponent implements OnInit, OnDestroy {
     this.downOutside = false;
   }
 
-  @HostListener("document:keydown.escape")
+  @HostListener('document:keydown.escape')
   protected onEscape() {
     if (!this.closeDisabled()) this.close.emit();
   }
