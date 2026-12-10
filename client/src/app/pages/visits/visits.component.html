@@ -23,7 +23,7 @@
             <label>Torre / bloque<select name="tower" [(ngModel)]="selectedTower" (ngModelChange)="towerChanged()" required><option value="" disabled>Seleccionar torre o bloque</option>@for(tower of towers;track tower.id){<option [value]="tower.id">{{tower.name}}</option>}</select></label>
             <label>Apartamento<select name="apartment" [(ngModel)]="selectedApartment" required [disabled]="!filteredDestinations.length"><option value="" disabled>Seleccionar apartamento</option>@for(item of filteredDestinations;track item.id){<option [value]="item.id">{{item.apartamento}} · {{item.residentes}}</option>}</select></label>
           </div>
-          <div class="notice"><span>i</span><p>Al enviar, el residente recibirá una solicitud para autorizar o denegar el ingreso. La visita quedará pendiente mientras responde.</p></div>
+          <div class="notice"><span>i</span><p>Al enviar, el residente recibirá una solicitud en Gatherly. Si prefieres llamarlo, registra su respuesta con «Registrar llamada». Sin autorización no se puede registrar el ingreso.</p></div>
           @if(error()){<p class="feedback error" role="alert">{{error()}}</p>}
           @if(success()){<p class="feedback success" role="status">{{success()}}</p>}
           <button class="submit-button" type="submit" [disabled]="saving() || !destinations().length">{{saving()?'Enviando solicitud…':'Enviar solicitud al residente'}}<span>→</span></button>
@@ -33,10 +33,28 @@
 
     <section class="request-section">
       <div class="section-heading list-heading"><span class="step">02</span><div><h2>Solicitudes recientes</h2><p>Seguimiento de las visitas que has registrado.</p></div><button class="refresh-button" type="button" (click)="load()" [disabled]="loading()">Actualizar</button></div>
+      @if(listError()){<p class="feedback error" role="alert">{{listError()}}</p>}
+      @if(listSuccess()){<p class="feedback success" role="status">{{listSuccess()}}</p>}
       @if(loading()){<div class="loading">Cargando solicitudes…</div>}
       @else if(!requests().length){<div class="empty-list"><span>▤</span><strong>Aún no hay solicitudes</strong><p>Cuando registres una visita, podrás seguir aquí su estado.</p></div>}
       @else {<div class="request-list">@for(request of requests();track request.id){
-        <article class="request-row"><div class="visitor-badge">{{request.visitante_nombre.slice(0,1).toUpperCase()}}</div><div class="request-info"><strong>{{request.visitante_nombre}}</strong><span>{{request.torre}} · Apartamento {{request.apartamento}} · ID {{request.identificacion}}</span><small>{{formatDate(request.solicitada_en)}}</small></div><span class="status" [class.approved]="request.decision==='autorizada'" [class.denied]="request.decision==='denegada'">{{statusLabel(request)}}</span></article>
+        <article class="request-row"><div class="visitor-badge">{{request.visitante_nombre.slice(0,1).toUpperCase()}}</div><div class="request-info"><strong>{{request.visitante_nombre}}</strong><span>{{request.torre}} · Apartamento {{request.apartamento}} · ID {{request.identificacion}}</span><small>{{formatDate(request.solicitada_en)}}</small></div><span class="status" [class.approved]="request.decision==='autorizada'" [class.denied]="request.decision==='denegada'" [class.done]="!!request.salida_en">{{statusLabel(request)}}</span></article>
+        <div class="request-actions">
+          @if(!request.decision){<button type="button" class="action-button" (click)="openCall(request)" [disabled]="busyId()===request.id">Registrar llamada</button>}
+          @if(request.decision==='autorizada' && !request.ingreso_en){<button type="button" class="action-button primary" (click)="registerEntry(request)" [disabled]="busyId()===request.id">Registrar ingreso</button>}
+          @if(request.ingreso_en && !request.salida_en){<button type="button" class="action-button" (click)="registerExit(request)" [disabled]="busyId()===request.id">Registrar salida</button>}
+        </div>
+        @if(callFor()?.id===request.id){
+          <form class="call-form" (ngSubmit)="saveCall()" aria-label="Registrar autorización por llamada">
+            <label>¿Con quién hablaste?<select name="callResident" [(ngModel)]="callResident" required><option value="" disabled>Seleccionar residente</option>@for(resident of callResidents();track resident.id){<option [value]="resident.id">{{resident.nombre}}{{resident.telefono?' · '+resident.telefono:''}}</option>}</select></label>
+            <fieldset><legend>Respuesta del residente</legend>
+              <label class="radio"><input type="radio" name="callDecision" value="autorizada" [(ngModel)]="callDecision"> Autoriza el ingreso</label>
+              <label class="radio"><input type="radio" name="callDecision" value="denegada" [(ngModel)]="callDecision"> No autoriza</label>
+            </fieldset>
+            @if(callDecision==='denegada'){<label>Motivo<input name="callReason" [(ngModel)]="callReason" maxlength="500" placeholder="Lo que indicó el residente"></label>}
+            <div class="call-buttons"><button type="button" class="action-button" (click)="closeCall()">Cancelar</button><button type="submit" class="action-button primary" [disabled]="busyId()===request.id">Guardar respuesta</button></div>
+          </form>
+        }
       }</div>}
     </section>
   </div>

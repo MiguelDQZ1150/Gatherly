@@ -15,6 +15,7 @@ const matriz: Record<string, [number, number, number, number]> = {
   '/admin-api/reservations/requests': [200, 200, 403, 403],
   '/admin-api/visits/destinations': [403, 403, 200, 403],
   '/admin-api/visits/requests': [403, 403, 200, 403],
+  '/admin-api/visits/history': [200, 403, 200, 403],
   '/admin-api/correspondence/destinations': [403, 403, 200, 403],
   '/admin-api/correspondence/items': [403, 403, 200, 403],
   '/admin-api/profile': [200, 200, 200, 200],
