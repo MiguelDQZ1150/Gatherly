@@ -14,6 +14,7 @@ import { profile } from './routes/profile.js';
 import { housing } from './routes/housing.js';
 import { resident } from './routes/resident.js';
 import { maintenance } from './routes/maintenance.js';
+import {push,dispatchPush} from './routes/push.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -51,9 +52,11 @@ app.use('/admin-api/maintenance', largeBody, maintenance);
 app.use('/admin-api/reservations', smallBody, reservations);
 app.use('/admin-api/visits', smallBody, visits);
 app.use('/admin-api/profile', smallBody, profile);
+app.use('/admin-api/push', smallBody, push);
 app.use('/admin-api/housing', smallBody, housing);
 app.use('/admin-api/resident', smallBody, resident);
 
+app.post('/api/push/dispatch', dispatchPush);
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', app: 'gatherly' }));
 app.get('/api/health/database', async (_req, res) => {
   try {

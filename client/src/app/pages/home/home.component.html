@@ -1,5 +1,5 @@
 <main class="page-shell">
-  <app-app-bar [name]="profile.name" [roleLabel]="roleLabel" (notifications)="homeMessage = 'Las notificaciones están en tu perfil.'; profileRequested.emit()" (profile)="profileRequested.emit()" (signOut)="signedOut.emit()" />
+  <app-app-bar [unread]="deviceNotifications.unread()" [name]="profile.name" [roleLabel]="roleLabel" (notifications)="homeMessage = 'Las notificaciones están en tu perfil.'; profileRequested.emit()" (profile)="profileRequested.emit()" (signOut)="signedOut.emit()" />
   <div class="page-body">
     <app-welcome-banner kicker="Tu comunidad, más cerca" [title]="'¡Hola, ' + userName + '!'" [description]="roleIntro" />
 

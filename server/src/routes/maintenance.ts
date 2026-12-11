@@ -162,6 +162,8 @@ maintenance.post('/tasks', async (req, res) => {
       values($1,$2,$3) returning id::text`, [noveltyId,input.apartamentoId,profile.id]);
     await db.query(`insert into public.asignaciones_mantenimiento(intervencion_id,tecnico_id,asignada_por,programada_en)
       values($1,$2,$3,$4)`, [intervention.rows[0].id,input.tecnicoId,profile.id,input.programadaEn]);
+    await db.query("insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id) values($1,'mantenimiento_asignado',$2,$3)",
+      [input.tecnicoId,`Tienes un nuevo trabajo de mantenimiento en ${input.ubicacion}.`,noveltyId]);
     await addHistory(db,noveltyId,profile.id,null,'asignada',`Tarea creada y asignada al personal de mantenimiento ${input.ubicacion}.`);
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values($1,'novedades',$2,'crear_asignacion_mantenimiento',$3)`, [profile.id,noveltyId,{tecnicoId:input.tecnicoId,apartamentoId:input.apartamentoId}]);
@@ -187,6 +189,9 @@ maintenance.post('/reports', async (req, res) => {
       const noveltyId = novelty.rows[0].id as string;
       for (const path of photos) await db.query('insert into public.evidencias_novedades(novedad_id,cargada_por,clave_archivo) values($1,$2,$3)', [noveltyId,profile.id,path]);
       await addHistory(db,noveltyId,profile.id,null,'reportada','Novedad de mantenimiento reportada por el personal operativo.');
+      await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id)
+        select id,'novedad_reportada',$1,$2 from public.usuarios where activo and rol='administrador'`,
+        [`${profile.nombre} reportó una novedad de mantenimiento en ${input.ubicacion}.`,noveltyId]);
       await db.query("insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle) values($1,'novedades',$2,'reportar_mantenimiento',$3)", [profile.id,noveltyId,{ubicacion:input.ubicacion,fotografias:photos.length}]);
       return noveltyId;
     });
@@ -207,6 +212,8 @@ maintenance.post('/tasks/:id/assign', async (req, res) => {
     if (!technician.rowCount) throw new Problem(404, 'Selecciona una cuenta activa de mantenimiento.');
     const intervention = await db.query('insert into public.intervenciones(novedad_id,apartamento_id,creada_por) values($1,$2,$3) returning id::text', [noveltyId,novelty.rows[0].apartamento_id,profile.id]);
     const assignment = await db.query('insert into public.asignaciones_mantenimiento(intervencion_id,tecnico_id,asignada_por,programada_en) values($1,$2,$3,$4) returning id::text', [intervention.rows[0].id,input.tecnicoId,profile.id,input.programadaEn]);
+    await db.query("insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id) values($1,'mantenimiento_asignado',$2,$3)",
+      [input.tecnicoId,'La administración te asignó un trabajo de mantenimiento.',noveltyId]);
     await db.query("update public.novedades set estado='asignada' where id=$1", [noveltyId]);
     await addHistory(db,noveltyId,profile.id,'reportada','asignada','Reporte revisado y asignado a personal de mantenimiento.');
     await db.query("insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle) values($1,'novedades',$2,'asignar_reporte_mantenimiento',$3)", [profile.id,noveltyId,{tecnicoId:input.tecnicoId}]);
@@ -260,6 +267,9 @@ maintenance.post('/assignments/:id/submit', async (req, res) => {
     await db.query('update public.asignaciones_mantenimiento set finalizada_en=now(),motivo=$2 where id=$1', [assignmentId,input.resumen]);
     await db.query("update public.novedades set estado='pendiente_verificacion' where id=$1", [task.rows[0].novedad_id]);
     await addHistory(db,task.rows[0].novedad_id,profile.id,task.rows[0].estado,'pendiente_verificacion',input.resumen);
+    await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id)
+      select id,'mantenimiento_revision',$1,$2 from public.usuarios where activo and rol='administrador'`,
+      [`${profile.nombre} envió un trabajo de mantenimiento para verificar.`,task.rows[0].novedad_id]);
   });
   res.json({ enviado: true });
 });
@@ -286,6 +296,13 @@ maintenance.post('/assignments/:id/review', async (req, res) => {
       await db.query("update public.novedades set estado='en_proceso' where id=$1", [task.novedad_id]);
       await addHistory(db,task.novedad_id,profile.id,task.estado,'en_proceso',`Devuelto para ajustes: ${input.observaciones}`);
     }
+    await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id)
+      select tecnico_id,$2,$3,$4 from public.asignaciones_mantenimiento where id=$1`,
+      [assignmentId,input.decision==='aprobar'?'novedad_cerrada':'mantenimiento_devuelto',
+       input.decision==='aprobar'?'La administración aprobó y cerró tu trabajo de mantenimiento.':`Tu trabajo necesita ajustes: ${input.observaciones}`,task.novedad_id]);
+    if(input.decision==='aprobar')await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,novedad_id)
+      select n.reportada_por,'novedad_cerrada','La administración cerró el mantenimiento de tu reporte.',n.id
+      from public.novedades n where n.id=$1 and n.reportada_por<>$2`,[task.novedad_id,profile.id]);
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values($1,'asignaciones_mantenimiento',$2,$3,$4)`, [profile.id,assignmentId,input.decision === 'aprobar' ? 'verificar_trabajo' : 'devolver_trabajo', {observaciones:input.observaciones}]);
   });

@@ -71,7 +71,31 @@ Las pruebas necesitan la base local con el seed (`npm run db:reset` si cambiaste
 
 Todas las tablas de `public` tienen RLS activado y el rol `anon` no tiene permisos. La API Express accede como `postgres`; el navegador solo lee y escribe directamente `torres` y `apartamentos` (pantalla Viviendas), con políticas para el administrador. Toda tabla nueva debe activar RLS en su propia migración.
 
-### Navegación y despliegue del cliente
+### Notificaciones del teléfono (Web Push)
+
+En **Perfil → Notificaciones en este dispositivo**, cada usuario puede activar los
+avisos, enviar una prueba o desactivarlos. El permiso se solicita solo al pulsar
+«Activar notificaciones». En iPhone/iPad se debe abrir la app instalada en pantalla
+de inicio. Al cerrar sesión se desvincula la suscripción de ese dispositivo.
+
+Los avisos internos alimentan una cola privada por dispositivo: solicitudes y
+decisiones de reservas, visitas, recepción y entrega de paquetes, comunicados y
+asignaciones, revisión y cierre de mantenimiento. La cola conserva los destinatarios
+de cada operación y no reenvía el historial al activar un teléfono nuevo.
+
+Aplica `supabase/migrations/202612110001_web_push.sql` y ejecuta
+`node scripts/configure-push.mjs` contra Supabase local. Para configurar la base
+remota autorizada: `node scripts/configure-push.mjs --production --apply-migration`.
+Este comando crea las claves VAPID y el secreto del despachador en Supabase Vault,
+sin imprimirlos ni agregarlos al repositorio. Si ya existen, los conserva.
+El backend los lee mediante su conexión PostgreSQL, sin exponerlos al cliente.
+
+`pg_net` despierta el Web Service al crear avisos; `pg_cron` recupera cada minuto los
+envíos pendientes si el servicio estaba dormido o hubo un fallo temporal. Solo se
+llama al servidor cuando existen envíos pendientes. La recepción depende también
+del permiso del navegador, la conectividad y los ajustes de notificaciones del sistema.
+
+### Portada y rutas
 
 La portada pública está en `/` y el acceso a cuentas en `/ingresar`. La portada incluye
 el botón de instalación PWA y una guía para Android, iPhone/iPad y computador.

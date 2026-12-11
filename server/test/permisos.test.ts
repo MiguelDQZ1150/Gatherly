@@ -5,6 +5,8 @@ const roles: Rol[] = ['administrador', 'residente', 'portero', 'mantenimiento'];
 
 // Código HTTP esperado por rol: [administrador, residente, portero, mantenimiento].
 const matriz: Record<string, [number, number, number, number]> = {
+  '/admin-api/push/config': [200, 200, 200, 200],
+  '/admin-api/profile/notifications/unread-count': [200, 200, 200, 200],
   '/admin-api/users': [200, 403, 403, 403],
   '/admin-api/housing/residents': [200, 403, 403, 403],
   '/admin-api/community/towers': [200, 403, 403, 403],

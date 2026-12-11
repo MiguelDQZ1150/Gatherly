@@ -271,6 +271,10 @@ reservations.put('/requests/:id/cancel', async (req, res) => {
     if (reservation.solicitante_id !== profile.id) {
       await db.query('insert into public.notificaciones(destinatario_id,tipo,mensaje,reserva_id) values ($1,$2,$3,$4)',
         [reservation.solicitante_id, 'reserva_cancelada', `La administración canceló tu reserva: ${motivo}`, id]);
+    } else if(profile.rol==='residente') {
+      await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,reserva_id)
+        select id,'reserva_cancelada',$1,$2 from public.usuarios where activo and rol='administrador'`,
+        [`${profile.nombre} canceló su reserva: ${motivo}`,id]);
     }
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values ($1,'reservas',$2,'cancelar',$3)`, [profile.id, id, { motivo, estadoAnterior: reservation.estado }]);
