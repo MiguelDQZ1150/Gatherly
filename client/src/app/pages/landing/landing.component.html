@@ -15,7 +15,7 @@
       <h1 id="hero-title">La vida en comunidad,<br /><span>más sencilla.</span></h1>
       <p class="hero-description">Tu hogar también se organiza desde aquí. Visitas, correspondencia, reservas y novedades de tu conjunto, en un solo lugar.</p>
       <div class="hero-actions">
-        <button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy() || pwa.installed()"><app-icon [name]="pwa.installed() ? 'circle-check' : 'download'" />{{pwa.installed() ? 'App instalada' : pwa.busy() ? 'Abriendo instalación…' : 'Instalar Gatherly'}}</button>
+        <button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy()"><app-icon [name]="pwa.installed() ? 'circle-check' : 'download'" />{{pwa.installed() ? 'Abrir mi cuenta' : pwa.busy() ? 'Abriendo instalación…' : 'Instalar Gatherly'}}</button>
         <button class="landing-button secondary" type="button" (click)="enter.emit()">Entrar a mi cuenta</button>
       </div>
       <p class="hero-note">Disponible desde tu navegador y como app en tu dispositivo.</p>
@@ -60,7 +60,8 @@
 
   <section id="instalar" class="install-section section-width" tabindex="-1" aria-labelledby="install-title">
     <div class="install-heading"><p class="kicker">GATHERLY, SIEMPRE A LA MANO</p><h2 id="install-title">Tu conjunto, a un toque.</h2><p>Instala Gatherly para abrirla desde su propio icono. Se instala desde el navegador; no necesitas descargar un APK.</p>
-      <button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy() || pwa.installed()"><app-icon [name]="pwa.installed() ? 'circle-check' : 'download'" />{{pwa.installed() ? 'Gatherly ya está instalada' : pwa.available() ? 'Instalar ahora' : 'Ver cómo instalar'}}</button>
+      <button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy()"><app-icon [name]="pwa.installed() ? 'circle-check' : 'download'" />{{pwa.installed() ? 'Abrir mi cuenta' : pwa.available() ? 'Instalar ahora' : 'Instalar en mi dispositivo'}}</button>
+      <p class="install-message" role="status">{{pwa.message()}}</p>
     </div>
     <div class="install-guides">
       <article><span class="guide-label">ANDROID</span><h3>Desde Chrome</h3><p>Abre Gatherly en Chrome y pulsa <strong>Instalar Gatherly</strong> cuando esté disponible. También puedes usar el menú del navegador y elegir <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</p></article>
@@ -73,3 +74,18 @@
   <section class="closing-section"><div class="section-width closing-inner"><div><h2>Tu comunidad te espera.</h2><p>¿Ya tienes una cuenta? Entra y sigue conectado con tu conjunto.</p></div><button class="landing-button light" type="button" (click)="enter.emit()">Ingresar a Gatherly</button></div></section>
 </main>
 <footer class="site-footer section-width"><a href="/" aria-label="Gatherly, inicio"><app-brand [size]="27" /></a><span>Hecho para vivir mejor en comunidad.</span><a href="#instalar">Instalar la app</a></footer>
+
+@if(guideOpen()){
+  <app-modal eyebrow="Instala Gatherly" [title]="guideTitle" description="La instalación se completa desde el navegador de tu dispositivo." (close)="guideOpen.set(false)">
+    <div class="install-help">
+      @if(pwa.requested()){<p class="install-progress" role="status">{{pwa.message()}} Si el icono no aparece, usa las instrucciones siguientes. Aceptar el aviso no confirma que el teléfono haya terminado de instalarla.</p>}
+      @if(pwa.platform.embedded){<p class="install-progress">El navegador integrado de esta aplicación puede impedir la instalación. Copia el enlace y ábrelo directamente en {{pwa.platform.os === 'ios' ? 'Safari' : 'Chrome, Edge o el navegador de tu dispositivo'}}.</p>}
+      <ol>@for(step of steps;track step){<li>{{step}}</li>}</ol>
+      @if(pwa.available()){<button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy()">Instalar ahora</button>}
+      <div class="install-link-box"><label for="install-link">Enlace de Gatherly</label><input id="install-link" [value]="installUrl" readonly (focus)="$any($event.target).select()" /><button class="landing-button secondary" type="button" (click)="copyLink()"><app-icon name="clipboard" /> Copiar enlace</button></div>
+      <p class="install-message" role="status">{{copyMessage()}}</p>
+      <p class="help-note">Si este navegador no admite instalar aplicaciones web, puedes abrir este enlace en otro navegador compatible o seguir usando Gatherly en la web.</p>
+      <div class="modal-actions"><button class="landing-button secondary" type="button" (click)="guideOpen.set(false)">Cerrar</button><button class="landing-button primary" type="button" (click)="enter.emit()">Ir a mi cuenta</button></div>
+    </div>
+  </app-modal>
+}
