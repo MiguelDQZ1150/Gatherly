@@ -5,6 +5,7 @@ import { SUPABASE_CLIENT } from '../../supabase-client';
 export interface CorrespondenceDestination{id:string;torre_id:string;torre:string;apartamento:string;residentes:string}
 export interface CorrespondenceItem{id:string;destinatario_nombre:string;descripcion:string;recibida_en:string;entregada_en:string|null;receptor_nombre:string|null;receptor_identificacion:string|null;torre:string|null;apartamento:string|null;recibido_por:string|null}
 export interface CorrespondenceReceipt{ id:string; receptor_nombre:string; receptor_identificacion:string; entregada_en:string; firma_digital:string; }
+export interface CorrespondenceHistoryRecord extends CorrespondenceItem { entregado_por: string|null; }
 @Injectable({providedIn:'root'})
 export class CorrespondenceService{
   private readonly auth=inject(SUPABASE_CLIENT).auth;
@@ -18,6 +19,7 @@ export class CorrespondenceService{
   }
   destinations(){return this.request<CorrespondenceDestination[]>('/destinations')}
   items(){return this.request<CorrespondenceItem[]>('/items')}
+  history(){return this.request<CorrespondenceHistoryRecord[]>('/history')}
   receive(input:{apartamentoId:string;destinatarioNombre:string;descripcion:string}){return this.request<{id:string;residentesNotificados:number}>('/items','POST',input)}
   deliver(id:string,receptorNombre:string,receptorIdentificacion:string,firmaDigital:string){return this.request<{id:string;entregada_en:string;receptor_nombre:string}>(`/items/${id}/delivery`,'PUT',{receptorNombre,receptorIdentificacion,firmaDigital})}
   receipt(id:string){return this.request<CorrespondenceReceipt>(`/items/${id}/receipt`)}

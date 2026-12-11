@@ -14,9 +14,13 @@
 }
 .page-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   width: min(100% - 2 * var(--page-gutter), var(--content-max));
   margin: var(--space-6) auto 0;
+}
+.page-body > * {
+  min-width: 0;
 }
 /* Rejillas de uso frecuente. */
 .grid-2 {
@@ -310,6 +314,7 @@ textarea.input {
 /* ---------- Tablas ---------- */
 /* <div class="table-wrap"><table class="data-table">…; en móvil cada fila es una tarjeta y cada celda muestra su data-label. */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 .data-table {
@@ -360,6 +365,11 @@ textarea.input {
   gap: var(--space-2);
 }
 @media (max-width: 760px) {
+  .data-table,
+  .data-table tbody {
+    display: block;
+    width: 100%;
+  }
   .data-table thead {
     display: none;
   }
@@ -372,10 +382,15 @@ textarea.input {
   .data-table td,
   .data-table th[scope="row"] {
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--space-3);
     padding: 0;
     border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .data-table .cell-actions {
+    flex-wrap: wrap;
   }
   .data-table td[data-label]::before,
   .data-table th[scope="row"][data-label]::before {
@@ -460,9 +475,16 @@ textarea.input {
 }
 
 /* ---------- Espacio para la navegación inferior en móvil ---------- */
-@media (max-width: 767px) {
-  body {
-    padding-bottom: calc(var(--bottom-nav-space) + env(safe-area-inset-bottom));
+/* Debe ser global: body queda fuera de los estilos encapsulados de Angular.
+ * La misma altura dimensiona la barra y reserva su espacio al final de cada vista.
+ * Solo las pantallas que muestran navegación inferior necesitan esta reserva. */
+@media (max-width: 700px) {
+  body:has(.app-bottom-nav) {
+    --bottom-nav-space: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: var(--bottom-nav-space);
+  }
+  html:has(.app-bottom-nav) {
+    scroll-padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-4));
   }
 }
 

@@ -1,6 +1,8 @@
 <main class="page-shell">
-  <app-page-header eyebrow="Control de acceso" title="Historial de visitas" description="Consulta las solicitudes de acceso y el estado de cada visita registrada." icon="file-clock" [role]="role" (back)="back.emit()" />
+  <app-page-header eyebrow="Control de acceso" title="Historial de ingresos" [description]="role === 'residente' ? 'Consulta las visitas y la correspondencia de tus apartamentos durante tu vinculación vigente.' : 'Consulta las visitas, los movimientos de acceso y la recepción y entrega de correspondencia.'" icon="file-clock" [role]="role" (back)="back.emit()" />
   <div class="page-body">
+    <app-tabs label="Tipo de ingreso" [items]="[{key:'visits',label:'Visitas',icon:'id-card'},{key:'correspondence',label:'Correspondencia',icon:'package'}]" [selected]="section()" (selectedChange)="section.set($event)" />
+    @if(section() === 'visits'){
     <app-panel title="Registro de movimientos" [description]="filtered.length + ' de ' + records().length + ' registros'" [flush]="true">
       <button panelActions type="button" class="btn btn--secondary btn--sm" (click)="load()" [disabled]="loading()">{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
       <div class="panel-pad">
@@ -46,5 +48,8 @@
       }
     </app-panel>
     <p class="footnote">Se muestran hasta los últimos 300 registros de visitas.</p>
+    }@else{
+      <app-correspondence-history [role]="role" />
+    }
   </div>
 </main>

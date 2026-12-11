@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { AuthService, type GatherlyProfile } from './auth.service';
 import { IconComponent, type IconName } from './shared/icon/icon.component';
 import { AccessDeniedComponent } from './pages/access-denied/access-denied.component';
@@ -20,13 +20,15 @@ import { ResidentApartmentComponent } from './pages/resident/resident-apartment.
 import { ResidentAccessComponent } from './pages/resident/resident-access.component';
 import { ResidentCorrespondenceComponent } from './pages/resident/resident-correspondence.component';
 import { MaintenanceComponent } from './pages/maintenance/maintenance.component';
+import {LandingComponent} from './pages/landing/landing.component';
+import {PwaInstallService} from './pwa-install.service';
 
-type GatherlyPage = 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'users' | 'community' | 'reservations' | 'maintenance' | 'visits' | 'correspondence' | 'visit-history' | 'profile' | 'resident-access' | 'resident-visits' | 'resident-correspondence' | 'resident-apartment' | 'porter-home' | 'access-denied';
+type GatherlyPage = 'landing' | 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'users' | 'community' | 'reservations' | 'maintenance' | 'visits' | 'correspondence' | 'visit-history' | 'profile' | 'resident-access' | 'resident-visits' | 'resident-correspondence' | 'resident-apartment' | 'porter-home' | 'access-denied';
 type Role = NonNullable<GatherlyProfile['role']>;
 
 // Cada vista tiene su URL: se puede recargar, compartir y usar el botón Atrás del navegador.
 const PAGE_PATHS: Record<GatherlyPage, string> = {
-  login: '/', recovery: '/recuperar-contrasena', reset: '/restablecer-contrasena', home: '/inicio',
+  landing: '/', login: '/ingresar', recovery: '/recuperar-contrasena', reset: '/restablecer-contrasena', home: '/inicio',
   housing: '/viviendas', users: '/usuarios', community: '/comunidad', reservations: '/reservas',
   maintenance: '/mantenimiento', visits: '/visitas', correspondence: '/correspondencia', 'visit-history': '/historial-visitas',
   profile: '/perfil', 'resident-access': '/accesos', 'resident-visits': '/accesos/visitas',
@@ -38,7 +40,7 @@ const PAGE_PATHS: Record<GatherlyPage, string> = {
 const PAGE_ROLES: Partial<Record<GatherlyPage, Role[] | null>> = {
   home: ['administrador', 'residente', 'mantenimiento'], housing: ['administrador'], users: ['administrador'],
   community: null, reservations: ['administrador', 'residente'], maintenance: ['administrador', 'mantenimiento'],
-  visits: ['portero'], correspondence: ['portero'], 'visit-history': ['portero', 'administrador'], profile: null,
+  visits: ['portero'], correspondence: ['portero'], 'visit-history': ['portero', 'administrador', 'residente'], profile: null,
   'resident-access': ['residente'], 'resident-visits': ['residente'], 'resident-correspondence': ['residente'],
   'resident-apartment': ['residente'], 'porter-home': ['portero'],
 };
@@ -51,12 +53,13 @@ function pageFromPath(path: string): GatherlyPage | null {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [IconComponent, AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent, UsersComponent, CommunityComponent, ReservationsComponent, VisitsComponent, CorrespondenceComponent, VisitHistoryComponent, ProfileComponent, ResidentAccessComponent, ResidentVisitsComponent, ResidentCorrespondenceComponent, ResidentApartmentComponent, MaintenanceComponent],
+  imports: [LandingComponent, IconComponent, AccessDeniedComponent, HomeComponent, HousingMenuComponent, LoginComponent, PasswordRecoveryComponent, PasswordResetComponent, PorterHomeComponent, UsersComponent, CommunityComponent, ReservationsComponent, VisitsComponent, CorrespondenceComponent, VisitHistoryComponent, ProfileComponent, ResidentAccessComponent, ResidentVisitsComponent, ResidentCorrespondenceComponent, ResidentApartmentComponent, MaintenanceComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit, OnDestroy {
-  private currentPage: GatherlyPage = 'login';
+  private currentPage: GatherlyPage = 'landing';
+  private readonly pwaInstall=inject(PwaInstallService);
   private readonly requestedPage = pageFromPath(window.location.pathname);
   private readonly onPopState = () => this.zone.run(() => this.restoreFromUrl());
   profile: GatherlyProfile | null = null;
@@ -72,7 +75,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private canOpen(page: GatherlyPage): boolean {
-    if (['login', 'recovery', 'reset'].includes(page)) return true;
+    if (['landing', 'login', 'recovery', 'reset'].includes(page)) return true;
     if (!this.profile) return false;
     if (page === 'access-denied') return !this.profile.role;
     const roles = PAGE_ROLES[page];
@@ -80,7 +83,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private landingPage(): GatherlyPage {
-    if (!this.profile) return 'login';
+    if (!this.profile) return 'landing';
     if (!this.profile.role) return 'access-denied';
     return this.profile.role === 'portero' ? 'porter-home' : 'home';
   }
@@ -102,14 +105,19 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     window.addEventListener('popstate', this.onPopState);
     // La recuperación de contraseña no necesita sesión: un enlace directo la abre.
-    if (this.requestedPage === 'recovery') this.currentPage = 'recovery';
+    if(this.requestedPage && ['landing','login','recovery','reset'].includes(this.requestedPage))this.currentPage=this.requestedPage;
     this.authSubscription = this.auth.listenForRecovery(() => this.zone.run(() => {
       this.clearRecoveryUrl();
       this.page = 'reset';
     }));
 
     this.auth.getCurrentProfile().then((profile) => this.zone.run(() => {
-      if (profile && this.page === 'login') this.openProfile(profile);
+      if(profile){
+        this.profile=profile;
+        if(this.page==='login' || (this.page==='landing' && this.requestedPage && !['landing','recovery','reset'].includes(this.requestedPage)))this.openProfile(profile);
+      }else if(this.requestedPage && !['landing','login','recovery','reset'].includes(this.requestedPage)){
+        this.go('login',true);
+      }
     }));
   }
 
@@ -122,10 +130,12 @@ export class AppComponent implements OnInit, OnDestroy {
     this.profile = profile;
     // Si se entró por un enlace directo (p. ej. /reservas) y el rol lo permite, se abre esa vista.
     const requested = this.requestedPage;
-    const deepLink = requested && !['login', 'recovery', 'reset'].includes(requested) && this.canOpen(requested);
+    const deepLink = requested && !['landing', 'login', 'recovery', 'reset'].includes(requested) && this.canOpen(requested);
     this.go(deepLink ? requested : this.landingPage(), true);
     this.changeDetector.detectChanges();
   }
+
+  enterApp():void{this.page=this.profile?this.landingPage():'login';}
 
   openCommunity(): void {
     if (!this.profile) return;
@@ -157,25 +167,24 @@ export class AppComponent implements OnInit, OnDestroy {
   get mobileNavigation(): { key: string; label: string; icon: IconName }[] {
     switch (this.profile?.role) {
       case 'administrador': return [
-        { key:'home',label:'Inicio',icon:'home' },{ key:'users',label:'Usuarios',icon:'users' },{ key:'housing',label:'Viviendas',icon:'building' },{ key:'maintenance',label:'Mantenimiento',icon:'wrench' },{ key:'more',label:'Más',icon:'more' },
+        { key:'home',label:'Inicio',icon:'home' },{ key:'users',label:'Usuarios',icon:'users' },{ key:'housing',label:'Viviendas',icon:'building' },{ key:'maintenance',label:'Mantenimiento',icon:'wrench' },{ key:'profile',label:'Perfil',icon:'user' },
       ];
       case 'residente': return [
-        { key:'home',label:'Inicio',icon:'home' },{ key:'resident-access',label:'Visitas',icon:'door' },{ key:'resident-apartment',label:'Apartamento',icon:'home' },{ key:'reservations',label:'Reservas',icon:'calendar' },{ key:'more',label:'Más',icon:'more' },
+        { key:'home',label:'Inicio',icon:'home' },{ key:'resident-access',label:'Visitas',icon:'door' },{ key:'resident-apartment',label:'Apartamento',icon:'home' },{ key:'reservations',label:'Reservas',icon:'calendar' },{ key:'profile',label:'Perfil',icon:'user' },
       ];
       case 'mantenimiento': return [
-        { key:'home',label:'Inicio',icon:'home' },{ key:'maintenance',label:'Mis trabajos',icon:'briefcase' },{ key:'maintenance-report',label:'Novedad',icon:'plus' },{ key:'community',label:'Comunidad',icon:'megaphone' },{ key:'more',label:'Más',icon:'more' },
+        { key:'home',label:'Inicio',icon:'home' },{ key:'maintenance',label:'Mis trabajos',icon:'briefcase' },{ key:'maintenance-report',label:'Novedad',icon:'plus' },{ key:'community',label:'Comunidad',icon:'megaphone' },{ key:'profile',label:'Perfil',icon:'user' },
       ];
       case 'portero': return [
-        { key:'porter-home',label:'Inicio',icon:'home' },{ key:'visits',label:'Visitas',icon:'id-card' },{ key:'correspondence',label:'Paquetes',icon:'package' },{ key:'visit-history',label:'Historial',icon:'history' },{ key:'more',label:'Más',icon:'more' },
+        { key:'porter-home',label:'Inicio',icon:'home' },{ key:'visits',label:'Visitas',icon:'id-card' },{ key:'correspondence',label:'Paquetes',icon:'package' },{ key:'visit-history',label:'Historial',icon:'history' },{ key:'profile',label:'Perfil',icon:'user' },
       ];
       default: return [];
     }
   }
 
   isMobileTabActive(key:string) {
-    if (key === 'more') return false;
     if (key === 'maintenance-report') return this.page === 'maintenance' && this.maintenanceReportOnOpen;
-    return key === this.page || (key === 'resident-access' && ['resident-visits','resident-correspondence'].includes(this.page));
+    return key === this.page || (key === 'resident-access' && ['resident-visits','resident-correspondence','visit-history'].includes(this.page));
   }
 
   navigateMobileTab(key:string) {
@@ -192,7 +201,7 @@ export class AppComponent implements OnInit, OnDestroy {
       case 'visits': this.openVisits(); break;
       case 'correspondence': this.openCorrespondence(); break;
       case 'visit-history': this.openVisitHistory(); break;
-      case 'more': this.page = this.profile?.role === 'portero' ? 'porter-home' : 'home'; break;
+      case 'profile': this.openUserProfile(); break;
     }
     this.changeDetector.detectChanges();
   }
@@ -210,7 +219,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   openVisitHistory(): void {
-    if (!['portero', 'administrador'].includes(this.profile?.role ?? '')) return;
+    if (!['portero', 'administrador', 'residente'].includes(this.profile?.role ?? '')) return;
     this.page = 'visit-history';
     this.changeDetector.detectChanges();
   }

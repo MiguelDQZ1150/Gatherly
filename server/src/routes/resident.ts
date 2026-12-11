@@ -12,10 +12,10 @@ export const resident=Router();
 
 resident.use(requireSession({ roles: ['residente'], forbidden: 'Esta sección está disponible solo para residentes activos.' }));
 
-function linkedApartmentSql(apartmentParameter:string,residentParameter:string){
+function linkedApartmentSql(apartmentParameter:string,residentParameter:string,dateExpression='current_date'){
   return `(
-    exists(select 1 from public.ocupaciones o where o.apartamento_id=${apartmentParameter} and o.ocupante_id=${residentParameter} and o.vigencia @> current_date)
-    or exists(select 1 from public.titularidades ti where ti.apartamento_id=${apartmentParameter} and ti.propietario_id=${residentParameter} and ti.vigencia @> current_date)
+    exists(select 1 from public.ocupaciones o where o.apartamento_id=${apartmentParameter} and o.ocupante_id=${residentParameter} and o.vigencia @> current_date and o.vigencia @> ${dateExpression})
+    or exists(select 1 from public.titularidades ti where ti.apartamento_id=${apartmentParameter} and ti.propietario_id=${residentParameter} and ti.vigencia @> current_date and ti.vigencia @> ${dateExpression})
   )`;
 }
 
@@ -124,6 +124,30 @@ resident.get('/visits/pending',async(_req,res)=>{
   res.json(rows);
 });
 
+// Solo visitas de apartamentos con vinculación vigente, dentro de esa misma vigencia.
+// El residente se obtiene de la sesión; no se acepta un id enviado por el cliente.
+resident.get('/visits/history',async(_req,res)=>{
+  const profile=res.locals.profile as ResidentProfile;
+  const {rows}=await database.query(`
+    select v.id::text,v.visitante_nombre,v.identificacion,v.estado,v.solicitada_en,v.decision::text as decision,
+      d.motivo as motivo_decision,d.decidida_en,
+      coalesce(nullif(t.nombre,''),t.codigo) as torre,ap.codigo as apartamento,
+      creator.nombre as registrada_por,decider.nombre as decidida_por,
+      entry_user.nombre as ingreso_registrado_por,exit_user.nombre as salida_registrada_por,
+      v.ingreso_en,v.salida_en
+    from public.visitas v
+    join public.apartamentos ap on ap.id=v.apartamento_id
+    join public.torres t on t.id=ap.torre_id
+    join public.usuarios creator on creator.id=v.registrada_por
+    left join public.decisiones_visita d on d.id=v.decision_id
+    left join public.usuarios decider on decider.id=d.registrada_por
+    left join public.usuarios entry_user on entry_user.id=v.ingreso_por
+    left join public.usuarios exit_user on exit_user.id=v.salida_por
+    where ${linkedApartmentSql('ap.id','$1','v.solicitada_en::date')}
+    order by v.solicitada_en desc,v.id desc limit 300`,[profile.id]);
+  res.json(rows);
+});
+
 resident.get('/correspondence',async(_req,res)=>{
   const profile=res.locals.profile as ResidentProfile;
   const {rows}=await database.query(`select c.id::text,c.destinatario_nombre,c.descripcion,c.recibida_en,c.entregada_en,c.receptor_nombre,
@@ -134,6 +158,21 @@ resident.get('/correspondence',async(_req,res)=>{
     left join public.usuarios receiver on receiver.id=c.entregada_por
     where ${linkedApartmentSql('ap.id','$1')}
     order by c.recibida_en desc limit 100`,[profile.id]);
+  res.json(rows);
+});
+
+resident.get('/correspondence/history',async(_req,res)=>{
+  const profile=res.locals.profile as ResidentProfile;
+  const {rows}=await database.query(`select c.id::text,c.destinatario_nombre,c.descripcion,c.recibida_en,c.entregada_en,c.receptor_nombre,
+      null::text as receptor_identificacion,
+      coalesce(nullif(t.nombre,''),t.codigo) as torre,ap.codigo as apartamento,
+      receiver.nombre as recibido_por,deliverer.nombre as entregado_por
+    from public.correspondencias c join public.apartamentos ap on ap.id=c.apartamento_id
+    join public.torres t on t.id=ap.torre_id
+    left join public.usuarios receiver on receiver.id=c.recibida_por
+    left join public.usuarios deliverer on deliverer.id=c.entregada_por
+    where ${linkedApartmentSql('ap.id','$1','c.recibida_en::date')}
+    order by c.recibida_en desc,c.id desc limit 300`,[profile.id]);
   res.json(rows);
 });
 

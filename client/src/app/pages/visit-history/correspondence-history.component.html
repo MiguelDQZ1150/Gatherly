@@ -1,0 +1,32 @@
+<app-panel title="Registro de correspondencia" [description]="filtered.length + ' de ' + records().length + ' registros'" [flush]="true">
+  <button panelActions type="button" class="btn btn--secondary btn--sm" (click)="load()" [disabled]="loading()">{{ loading() ? 'Actualizando…' : 'Actualizar' }}</button>
+  <div class="panel-pad">
+    <div class="toolbar">
+      <app-search-field class="toolbar__grow" [(value)]="search" placeholder="Buscar destinatario, paquete, apartamento…" />
+      <label appField label="Estado"><select name="correspondenceStatus" [(ngModel)]="statusFilter"><option value="">Todos los estados</option><option value="pendiente">Pendiente de recoger</option><option value="entregada">Entregada</option></select></label>
+      <label appField label="Recibida desde"><input type="date" name="correspondenceFrom" [(ngModel)]="dateFrom" /></label>
+      <label appField label="Recibida hasta"><input type="date" name="correspondenceTo" [(ngModel)]="dateTo" /></label>
+      <button type="button" class="btn btn--ghost" (click)="search = ''; statusFilter = ''; dateFrom = ''; dateTo = ''">Limpiar filtros</button>
+    </div>
+    @if(error()){<app-alert tone="danger">{{error()}}</app-alert>}
+  </div>
+  @if(loading()){<app-loading>Cargando correspondencia…</app-loading>}
+  @else if(!filtered.length){
+    <div class="panel-pad"><app-empty-state icon="package" [title]="records().length ? 'No hay correspondencia con esos filtros' : 'Todavía no hay correspondencia registrada'">{{records().length ? 'Cambia los criterios de búsqueda para ver otros registros.' : 'Los paquetes aparecerán aquí cuando portería los registre.'}}</app-empty-state></div>
+  }@else{
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Destinatario</th><th>Destino</th><th>Correspondencia</th><th>Recepción</th><th>Estado</th><th>Entrega</th></tr></thead>
+      <tbody>@for(record of filtered;track record.id){
+        <tr>
+          <td data-label="Destinatario"><strong>{{record.destinatario_nombre}}</strong></td>
+          <td data-label="Destino"><div><strong>{{record.torre || 'Sin torre'}}</strong><small>Apartamento {{record.apartamento || 'sin asignar'}}</small></div></td>
+          <td data-label="Correspondencia"><div>{{record.descripcion}}</div></td>
+          <td data-label="Recepción"><div>{{record.recibida_en | dateTime}}<small>Recibió {{record.recibido_por || 'Portería'}}</small></div></td>
+          <td data-label="Estado"><app-status-badge [tone]="record.entregada_en ? 'success' : 'warning'">{{record.entregada_en ? 'Entregada' : 'Pendiente de recoger'}}</app-status-badge></td>
+          <td data-label="Entrega"><div>@if(record.entregada_en){ {{record.entregada_en | dateTime}}<small>Recogió {{record.receptor_nombre || 'Sin registro'}}</small><small>Entregó {{record.entregado_por || 'Portería'}}</small> }@else{<small>Sin entrega registrada</small>}</div></td>
+        </tr>
+      }</tbody>
+    </table></div>
+  }
+</app-panel>
+<p class="footnote">Se muestran hasta los últimos 300 registros de correspondencia. Las fechas filtran el día de recepción.</p>

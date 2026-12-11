@@ -2,9 +2,10 @@ import 'zone.js';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideServiceWorker } from '@angular/service-worker';
 import { AppComponent } from './app/app.component';
+import {isDevMode} from '@angular/core';
 
 bootstrapApplication(AppComponent, {
-  providers: [provideServiceWorker('ngsw-worker.js', { enabled: !location.hostname.includes('localhost') })],
+  providers: [provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy:'registerWhenStable:30000' })],
 }).catch((error: unknown) => {
   console.error('Gatherly no pudo iniciar Angular:', error);
   const detail = error instanceof Error ? error.message : String(error);

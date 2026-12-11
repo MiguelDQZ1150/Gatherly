@@ -1,6 +1,8 @@
 ﻿import { environment } from '../../../environments/environment';
 import {Injectable,inject} from '@angular/core';
 import {SUPABASE_CLIENT} from '../../supabase-client';
+import type {VisitHistoryRecord} from '../visits/visits.service';
+import type {CorrespondenceHistoryRecord} from '../correspondence/correspondence.service';
 
 export interface ResidentApartment{id:string;torre_id:string;torre:string;apartamento:string;piso:number|null;relacion:string}
 export interface FamilyMember{id:string;nombre:string;identificacion:string;correo:string;registrado_en:string}
@@ -24,6 +26,8 @@ export class ResidentService{
   addFamily(apartmentId:string,input:{nombre:string;identificacion:string;correo:string}){return this.request<FamilyMember>(`/apartments/${apartmentId}/family`,'POST',input)}
   removeFamily(apartmentId:string,memberId:string){return this.request<{id:string}>(`/apartments/${apartmentId}/family/${memberId}`,'DELETE')}
   pendingVisits(){return this.request<PendingVisit[]>('/visits/pending')}
+  visitHistory(){return this.request<VisitHistoryRecord[]>('/visits/history')}
   correspondence(){return this.request<ResidentCorrespondence[]>('/correspondence')}
+  correspondenceHistory(){return this.request<CorrespondenceHistoryRecord[]>('/correspondence/history')}
   decideVisit(id:string,decision:'autorizada'|'denegada',motivo:string){return this.request<{id:string;decision:string;decidida_en:string}>(`/visits/${id}/decision`,'PUT',{decision,motivo})}
 }

@@ -1,0 +1,75 @@
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="site-header">
+  <a href="/" aria-label="Gatherly, inicio"><app-brand [size]="34" /></a>
+  <nav aria-label="Navegación pública">
+    <a class="section-link" href="#comunidad">Tu comunidad</a>
+    <a class="section-link" href="#instalar">Instalar app</a>
+    <button class="landing-button small secondary" type="button" (click)="enter.emit()">Ingresar</button>
+  </nav>
+</header>
+
+<main id="contenido">
+  <section class="hero section-width" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="kicker">TU CONJUNTO, MEJOR CONECTADO</p>
+      <h1 id="hero-title">La vida en comunidad,<br /><span>más sencilla.</span></h1>
+      <p class="hero-description">Tu hogar también se organiza desde aquí. Visitas, correspondencia, reservas y novedades de tu conjunto, en un solo lugar.</p>
+      <div class="hero-actions">
+        <button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy() || pwa.installed()"><app-icon [name]="pwa.installed() ? 'circle-check' : 'download'" />{{pwa.installed() ? 'App instalada' : pwa.busy() ? 'Abriendo instalación…' : 'Instalar Gatherly'}}</button>
+        <button class="landing-button secondary" type="button" (click)="enter.emit()">Entrar a mi cuenta</button>
+      </div>
+      <p class="hero-note">Disponible desde tu navegador y como app en tu dispositivo.</p>
+      <p class="install-message" role="status">{{pwa.message()}}</p>
+      <div class="hero-trust"><app-icon name="lock" /><span>El acceso a los datos de tu conjunto requiere una cuenta.</span></div>
+    </div>
+
+    <div class="app-scene" aria-label="Vista ilustrativa de Gatherly">
+      <div class="scene-ring ring-one"></div><div class="scene-ring ring-two"></div>
+      <div class="scene-caption"><span class="caption-line"></span> MÁS CERCA DE TU HOGAR</div>
+      <div class="phone">
+        <div class="phone-top"><span>9:41</span><span class="phone-camera"></span><span>● ● ▰</span></div>
+        <div class="phone-header"><app-brand tone="dark" [size]="23" /><app-icon name="bell" /></div>
+        <div class="phone-content">
+          <p class="phone-eyebrow">TU ESPACIO RESIDENCIAL</p><h2>Hola, residente</h2><p class="phone-welcome">Todo lo de tu conjunto, a la mano.</p>
+          <div class="demo-welcome"><app-icon name="home" /><div><strong>Bienvenido a casa</strong><span>Una comunidad más conectada.</span></div></div>
+          <div class="demo-grid">
+            <div><app-icon name="door" /><strong>Mis visitas</strong><span>Control de acceso</span></div>
+            <div><app-icon name="package" /><strong>Correspondencia</strong><span>Tus entregas</span></div>
+            <div><app-icon name="calendar" /><strong>Reservas</strong><span>Espacios comunes</span></div>
+            <div><app-icon name="megaphone" /><strong>Comunidad</strong><span>Lo que nos conecta</span></div>
+          </div>
+          <div class="demo-news"><span>NOVEDADES DEL CONJUNTO</span><strong>Un espacio para estar al día.</strong><p>Consulta los avisos de tu comunidad.</p></div>
+        </div>
+        <div class="phone-nav"><app-icon name="home" /><app-icon name="door" /><app-icon name="calendar" /><app-icon name="user" /></div>
+      </div>
+      <div class="floating-card"><span class="floating-icon"><app-icon name="package" /></span><div><strong>Todo bajo control</strong><span>Consulta el estado de tus entregas.</span></div></div>
+      <span class="demo-disclaimer">Vista ilustrativa · sin datos personales</span>
+    </div>
+  </section>
+
+  <section id="comunidad" class="community-section" aria-labelledby="community-title">
+    <div class="section-width">
+      <div class="section-heading"><p class="kicker">MENOS VUELTAS, MÁS COMUNIDAD</p><h2 id="community-title">Lo cotidiano, en un solo lugar.</h2><p>Un espacio compartido para residentes, portería, administración y mantenimiento.</p></div>
+      <div class="feature-grid">
+        <article><span class="feature-icon"><app-icon name="door" /></span><h3>Visitas y entregas</h3><p>Responde solicitudes de acceso y consulta el historial de visitas y correspondencia de tus apartamentos.</p></article>
+        <article><span class="feature-icon"><app-icon name="calendar" /></span><h3>Espacios para disfrutar</h3><p>Consulta los espacios comunes y gestiona tus solicitudes de reserva desde tu cuenta.</p></article>
+        <article><span class="feature-icon"><app-icon name="megaphone" /></span><h3>Una comunidad al día</h3><p>Revisa los avisos, comparte novedades y haz seguimiento a los reportes de mantenimiento.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="instalar" class="install-section section-width" tabindex="-1" aria-labelledby="install-title">
+    <div class="install-heading"><p class="kicker">GATHERLY, SIEMPRE A LA MANO</p><h2 id="install-title">Tu conjunto, a un toque.</h2><p>Instala Gatherly para abrirla desde su propio icono. Se instala desde el navegador; no necesitas descargar un APK.</p>
+      <button class="landing-button primary" type="button" (click)="install()" [disabled]="pwa.busy() || pwa.installed()"><app-icon [name]="pwa.installed() ? 'circle-check' : 'download'" />{{pwa.installed() ? 'Gatherly ya está instalada' : pwa.available() ? 'Instalar ahora' : 'Ver cómo instalar'}}</button>
+    </div>
+    <div class="install-guides">
+      <article><span class="guide-label">ANDROID</span><h3>Desde Chrome</h3><p>Abre Gatherly en Chrome y pulsa <strong>Instalar Gatherly</strong> cuando esté disponible. También puedes usar el menú del navegador y elegir <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</p></article>
+      <article><span class="guide-label">IPHONE Y IPAD</span><h3>Desde Safari</h3><p>Abre esta página en Safari. Toca <strong>Compartir</strong>, elige <strong>Añadir a pantalla de inicio</strong> y confirma con <strong>Añadir</strong>.</p></article>
+      <article><span class="guide-label">COMPUTADOR</span><h3>Desde Chrome o Edge</h3><p>Busca el icono de instalación en la barra de direcciones o la opción para instalar esta página como aplicación en el menú del navegador.</p></article>
+      <p class="guide-note">Si no aparece la opción, puedes seguir usando Gatherly desde el navegador. Para consultar y gestionar la información necesitas conexión a internet y una cuenta habilitada por la administración.</p>
+    </div>
+  </section>
+
+  <section class="closing-section"><div class="section-width closing-inner"><div><h2>Tu comunidad te espera.</h2><p>¿Ya tienes una cuenta? Entra y sigue conectado con tu conjunto.</p></div><button class="landing-button light" type="button" (click)="enter.emit()">Ingresar a Gatherly</button></div></section>
+</main>
+<footer class="site-footer section-width"><a href="/" aria-label="Gatherly, inicio"><app-brand [size]="27" /></a><span>Hecho para vivir mejor en comunidad.</span><a href="#instalar">Instalar la app</a></footer>
