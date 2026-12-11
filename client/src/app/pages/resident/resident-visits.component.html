@@ -1,5 +1,7 @@
 <main class="page-shell">
-  <app-page-header eyebrow="Acceso a tu hogar" title="Visitas por autorizar" description="Revisa quién solicita ingresar y responde a portería." icon="id-card" role="residente" backLabel="Volver" (back)="back.emit()" />
+  <app-page-header eyebrow="Acceso a tu hogar" title="Visitas por autorizar" description="Revisa quién solicita ingresar y responde a portería." icon="id-card" role="residente" backLabel="Volver" (back)="back.emit()">
+    <button headerActions class="btn btn--on-dark" type="button" (click)="historyRequested.emit()"><app-icon name="history" /> Historial de ingresos</button>
+  </app-page-header>
   <div class="page-body">
     <app-panel title="Solicitudes pendientes" [description]="requests().length + ' por responder'">
       <button panelActions class="btn btn--secondary btn--sm" type="button" (click)="load()" [disabled]="loading()">Actualizar</button>

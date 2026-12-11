@@ -4,6 +4,7 @@
     @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
     <div class="grid-2">
       <button appNavCard icon="id-card" kicker="Control de acceso" cardTitle="Solicitudes de visitas" description="Revisa y autoriza a las personas que desean ingresar." [value]="loading() ? '…' : pendingVisits()" valueLabel="pendientes" (click)="visitsRequested.emit()"></button>
+      <button appNavCard icon="history" kicker="Visitas y paquetes" cardTitle="Historial de ingresos" description="Consulta visitas, ingresos, salidas y correspondencia de tus apartamentos." (click)="historyRequested.emit()"></button>
       <button appNavCard icon="package" tone="success" kicker="Paquetes de tu apartamento" cardTitle="Correspondencia" description="Consulta los paquetes recibidos y su estado de entrega." [value]="loading() ? '…' : pendingCorrespondence()" valueLabel="por recoger" (click)="correspondenceRequested.emit()"></button>
     </div>
   </div>

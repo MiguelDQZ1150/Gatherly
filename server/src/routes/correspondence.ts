@@ -40,6 +40,20 @@ correspondence.get('/items',async(_req,res)=>{
   res.json(rows);
 });
 
+correspondence.get('/history',async(_req,res)=>{
+  const profile=res.locals.profile as ActiveProfile;
+  if(!['portero','administrador'].includes(profile.rol))throw new Problem(403,'Solo portería y administración consultan el historial general de correspondencia.');
+  const {rows}=await database.query(`select c.id::text,c.destinatario_nombre,c.descripcion,c.recibida_en,c.entregada_en,c.receptor_nombre,c.receptor_identificacion,
+      coalesce(nullif(t.nombre,''),t.codigo) as torre,ap.codigo as apartamento,
+      receiver.nombre as recibido_por,deliverer.nombre as entregado_por
+    from public.correspondencias c left join public.apartamentos ap on ap.id=c.apartamento_id
+    left join public.torres t on t.id=ap.torre_id
+    left join public.usuarios receiver on receiver.id=c.recibida_por
+    left join public.usuarios deliverer on deliverer.id=c.entregada_por
+    order by c.recibida_en desc,c.id desc limit 300`);
+  res.json(rows);
+});
+
 correspondence.get('/items/:id/receipt',async(req,res)=>{
   const profile=res.locals.profile as ActiveProfile;requirePorter(profile);
   const id=z.string().regex(/^[1-9]\d{0,17}$/).safeParse(req.params.id);

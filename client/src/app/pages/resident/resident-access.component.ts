@@ -6,6 +6,7 @@ import {ResidentService} from './resident.service';
 export class ResidentAccessComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
   @Output() visitsRequested=new EventEmitter<void>();
+  @Output() historyRequested=new EventEmitter<void>();
   @Output() correspondenceRequested=new EventEmitter<void>();
   pendingVisits=signal(0);pendingCorrespondence=signal(0);loading=signal(true);error=signal('');
   constructor(private readonly service:ResidentService){}

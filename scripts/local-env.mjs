@@ -9,7 +9,9 @@ if (existsSync(target) && !process.argv.includes('--force')) {
   process.exit(1);
 }
 
-const output = execFileSync('npx', ['--yes', 'supabase@3.6.0', 'status', '-o', 'env'], { encoding: 'utf8' });
+const output = execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx',
+  ['--yes', 'supabase@3.6.0', 'status', '-o', 'env'],
+  { encoding: 'utf8', shell: process.platform === 'win32' });
 const status = Object.fromEntries(output.split('\n')
   .map(line => line.match(/^([A-Z0-9_]+)="?(.*?)"?$/))
   .filter(Boolean)

@@ -73,6 +73,17 @@ Todas las tablas de `public` tienen RLS activado y el rol `anon` no tiene permis
 
 ### Navegación y despliegue del cliente
 
+La portada pública está en `/` y el acceso a cuentas en `/ingresar`. La portada incluye
+el botón de instalación PWA y una guía para Android, iPhone/iPad y computador.
+La app instalada abre `/ingresar` y recupera la sesión cuando existe. Las rutas privadas
+siguen exigiendo sesión y permisos de rol.
+
+El service worker se activa únicamente en builds de producción (`npm run build`). Para
+instalar desde un dominio público se necesita HTTPS. En desarrollo (`npm run dev`) se
+pueden probar la portada y la guía; la instalación depende de las opciones del navegador.
+Se guardan en caché los recursos de la aplicación, sin almacenar respuestas de las API.
+Consultar o modificar los datos requiere conexión a internet.
+
 Cada vista tiene su propia URL (`/inicio`, `/reservas`, `/mantenimiento`, `/porteria`…). Puedes recargar la página, compartir el enlace o usar el botón Atrás. Si el rol no tiene permiso para una vista, la aplicación lo devuelve a su inicio. Cada vista se descarga en un fragmento aparte la primera vez que se abre (`@defer`).
 
 ### Despliegue en Render

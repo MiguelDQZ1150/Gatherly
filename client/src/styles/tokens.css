@@ -93,6 +93,7 @@
   --content-max: 1200px;
   --page-gutter: var(--space-4);
   --control-height: 40px;
+  --bottom-nav-height: 4.25rem;
   --bottom-nav-space: 0px;
 }
 

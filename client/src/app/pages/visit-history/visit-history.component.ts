@@ -2,17 +2,20 @@ import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
 import { UI } from '../../shared/ui';
 import {FormsModule} from '@angular/forms';
 import {VisitsService,type VisitHistoryRecord} from '../visits/visits.service';
+import {ResidentService} from '../resident/resident.service';
+import {CorrespondenceHistoryComponent} from './correspondence-history.component';
 
-@Component({selector:'app-visit-history',standalone:true,imports: [...UI, FormsModule],templateUrl:'./visit-history.component.html'})
+@Component({selector:'app-visit-history',standalone:true,imports: [...UI, FormsModule,CorrespondenceHistoryComponent],templateUrl:'./visit-history.component.html'})
 export class VisitHistoryComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
-  /** Rol de quien consulta: el historial también lo abre la administración. */
+  /** Cada rol consulta el endpoint que limita su acceso al historial. */
   @Input() role: string | null = 'portero';
   records=signal<VisitHistoryRecord[]>([]);loading=signal(true);error=signal('');
+  section=signal('visits');
   search='';statusFilter='';dateFrom='';dateTo='';
-  constructor(private readonly service:VisitsService){}
+  constructor(private readonly service:VisitsService,private readonly residentService:ResidentService){}
   ngOnInit(){void this.load()}
-  async load(){this.loading.set(true);this.error.set('');try{this.records.set(await this.service.history())}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo cargar el historial.')}finally{this.loading.set(false)}}
+  async load(){this.loading.set(true);this.error.set('');try{this.records.set(await (this.role==='residente'?this.residentService.visitHistory():this.service.history()))}catch(error){this.error.set(error instanceof Error?error.message:'No se pudo cargar el historial.')}finally{this.loading.set(false)}}
   get filtered(){
     const needle=this.search.trim().toLocaleLowerCase('es');
     return this.records().filter(record=>{

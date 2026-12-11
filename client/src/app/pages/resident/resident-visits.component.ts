@@ -6,6 +6,7 @@ import {ResidentService,type PendingVisit} from './resident.service';
 @Component({selector:'app-resident-visits',standalone:true,imports:[...UI, FormsModule],templateUrl:'./resident-visits.component.html'})
 export class ResidentVisitsComponent implements OnInit{
   @Output() back=new EventEmitter<void>();
+  @Output() historyRequested=new EventEmitter<void>();
   requests=signal<PendingVisit[]>([]);loading=signal(true);saving=signal(false);error=signal('');notice=signal('');
   rejectingId='';reason='';
   constructor(private readonly service:ResidentService){}

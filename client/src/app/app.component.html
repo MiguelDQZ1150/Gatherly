@@ -1,4 +1,6 @@
-@if (page === 'login') {
+@if (page === 'landing') {
+  @defer (on immediate) { <app-landing (enter)="enterApp()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando Gatherly…</p> }
+} @else if (page === 'login') {
   <app-login (authenticated)="openProfile($event)" (recoverPassword)="page = 'recovery'" />
 } @else if (page === 'recovery') {
   @defer (on immediate) { <app-password-recovery (backToLogin)="page = 'login'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
@@ -20,14 +22,14 @@
   @defer (on immediate) { <app-visits [profile]="profile!" (back)="page = 'porter-home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'correspondence' && profile?.role === 'portero') {
   @defer (on immediate) { <app-correspondence [profile]="profile!" (back)="page = 'porter-home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
-} @else if (page === 'visit-history' && (profile?.role === 'portero' || profile?.role === 'administrador')) {
-  @defer (on immediate) { <app-visit-history [role]="profile?.role ?? null" (back)="page = profile?.role === 'portero' ? 'porter-home' : 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
+} @else if (page === 'visit-history' && (profile?.role === 'portero' || profile?.role === 'administrador' || profile?.role === 'residente')) {
+  @defer (on immediate) { <app-visit-history [role]="profile?.role ?? null" (back)="page = profile?.role === 'portero' ? 'porter-home' : profile?.role === 'residente' ? 'resident-access' : 'home'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'profile' && profile) {
   @defer (on immediate) { <app-profile [profile]="profile" (back)="backFromProfile()" (signedOut)="signOut()" (profileUpdated)="profile = $event" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-access' && profile?.role === 'residente') {
-  @defer (on immediate) { <app-resident-access (back)="page = 'home'" (visitsRequested)="openResidentVisits()" (correspondenceRequested)="openResidentCorrespondence()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
+  @defer (on immediate) { <app-resident-access (back)="page = 'home'" (visitsRequested)="openResidentVisits()" (historyRequested)="openVisitHistory()" (correspondenceRequested)="openResidentCorrespondence()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-visits' && profile?.role === 'residente') {
-  @defer (on immediate) { <app-resident-visits (back)="page = 'resident-access'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
+  @defer (on immediate) { <app-resident-visits (back)="page = 'resident-access'" (historyRequested)="openVisitHistory()" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-correspondence' && profile?.role === 'residente') {
   @defer (on immediate) { <app-resident-correspondence (back)="page = 'resident-access'" /> } @placeholder { <p class="app-view-loading" role="status">Cargando…</p> }
 } @else if (page === 'resident-apartment' && profile?.role === 'residente') {
@@ -39,7 +41,7 @@
 } @else {
   <main class="app-recovery-state" role="status"><div><span class="app-recovery-mark">G</span><h1>Estamos recuperando Gatherly</h1><p>La vista tardó en responder. Puedes volver a iniciar sin recargar toda la aplicación.</p><button type="button" (click)="page = profile ? 'home' : 'login'">Continuar</button></div></main>
 }
-@if(profile && !['login','recovery','reset','access-denied','porter-home'].includes(page)){
+@if(profile && !['landing','login','recovery','reset','access-denied','porter-home'].includes(page)){
   <nav class="app-bottom-nav" aria-label="Navegación principal">
     @for(item of mobileNavigation;track item.key){<button type="button" class="app-bottom-nav-item" [class.active]="isMobileTabActive(item.key)" [attr.aria-current]="isMobileTabActive(item.key)?'page':null" (click)="navigateMobileTab(item.key)"><app-icon [name]="item.icon" /><small>{{item.label}}</small></button>}
   </nav>

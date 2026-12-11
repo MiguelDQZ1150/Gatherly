@@ -26,7 +26,7 @@ let nextId = 0;
   template: `
     <div
       class="backdrop"
-      (pointerdown)="downOutside = $event.target === $event.currentTarget"
+      (pointerdown)="onBackdropDown($event)"
       (pointerup)="onBackdropUp($event)"
     >
       <section
@@ -179,7 +179,7 @@ export class ModalComponent implements OnInit, OnDestroy {
   readonly close = output<void>();
 
   protected readonly titleId = `modal-title-${++nextId}`;
-  protected downOutside = false;
+  private downOutside = false;
   private readonly host = inject(ElementRef<HTMLElement>);
   private previousFocus: HTMLElement | null = null;
 
@@ -197,6 +197,11 @@ export class ModalComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     document.body.style.overflow = '';
     this.previousFocus?.focus?.();
+  }
+
+  protected onBackdropDown(event: PointerEvent): void {
+    // Devolver false desde una expresión de Angular cancela el foco nativo del control.
+    this.downOutside = event.target === event.currentTarget;
   }
 
   protected onBackdropUp(event: PointerEvent) {
