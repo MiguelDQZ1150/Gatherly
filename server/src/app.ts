@@ -27,7 +27,7 @@ app.use(helmet({
     },
   },
 }));
-app.use(cors({ origin: env.CLIENT_ORIGIN }));
+app.use(cors({ origin: [env.CLIENT_ORIGIN, 'https://gatherly-cilg.onrender.com'] }));
 
 // Límite por IP para toda la API. Las pruebas automáticas lo desactivan.
 if (env.NODE_ENV !== 'test') {
