@@ -94,7 +94,7 @@ export class DeviceNotificationsService {
       if(this.userId!==userId)throw new Error('La sesión cambió. Vuelve a activar las notificaciones desde tu cuenta.');
       await this.request('/admin-api/push/subscriptions','POST',subscription.toJSON());
       localStorage.setItem('gatherly-push-user',userId);
-      this.active.set(true);this.message.set('Notificaciones activadas en este dispositivo. Pulsa «Enviar prueba» para comprobarlas.');
+      this.active.set(true);this.message.set('Notificaciones activadas en este dispositivo.');
     }catch(error){this.error.set(error instanceof Error?error.message:'No se pudieron activar las notificaciones.');}
     finally{this.busy.set(false);}
   }
@@ -119,15 +119,5 @@ export class DeviceNotificationsService {
     this.userId=null;
     try{await this.detach();}catch{/* No se bloquea el cierre de sesión si el dispositivo está sin conexión. */}
     this.userId=null;this.unread.set(0);this.enabled.set(false);this.ready.set(false);
-  }
-  async test(){
-    if(this.busy())return;this.busy.set(true);this.error.set('');this.message.set('');
-    try{
-      const subscription=await firstValueFrom(this.sw.subscription.pipe(timeout(10000)));
-      if(!subscription)throw new Error('Activa primero las notificaciones en este dispositivo.');
-      await this.request('/admin-api/push/test','POST',{endpoint:subscription.endpoint});
-      this.message.set('El proveedor aceptó la prueba. Revisa las notificaciones del teléfono; el modo No molestar o los ajustes del sistema pueden silenciarlas.');
-    }catch(error){this.error.set(error instanceof Error?error.message:'No se pudo enviar la prueba.');}
-    finally{this.busy.set(false);}
   }
 }
