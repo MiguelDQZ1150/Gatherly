@@ -5,7 +5,7 @@ import { AppComponent } from './app/app.component';
 import {isDevMode} from '@angular/core';
 
 bootstrapApplication(AppComponent, {
-  providers: [provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy:'registerWhenStable:30000' })],
+  providers: [provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy:'registerImmediately' })],
 }).catch((error: unknown) => {
   console.error('Gatherly no pudo iniciar Angular:', error);
   const detail = error instanceof Error ? error.message : String(error);

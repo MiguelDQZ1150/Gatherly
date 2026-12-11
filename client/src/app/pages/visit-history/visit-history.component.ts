@@ -11,7 +11,7 @@ export class VisitHistoryComponent implements OnInit{
   /** Cada rol consulta el endpoint que limita su acceso al historial. */
   @Input() role: string | null = 'portero';
   records=signal<VisitHistoryRecord[]>([]);loading=signal(true);error=signal('');
-  section=signal('visits');
+  section=signal(new URLSearchParams(location.search).get('tipo')==='correspondencia'?'correspondence':'visits');
   search='';statusFilter='';dateFrom='';dateTo='';
   constructor(private readonly service:VisitsService,private readonly residentService:ResidentService){}
   ngOnInit(){void this.load()}

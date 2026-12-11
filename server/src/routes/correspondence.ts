@@ -104,9 +104,16 @@ correspondence.put('/items/:id/delivery',async(req,res)=>{
     if(!active.rowCount)throw new Problem(403,'Tu cuenta no puede entregar correspondencia.');
     const {rows}=await db.query(`update public.correspondencias set entregada_por=$2,entregada_en=now(),receptor_nombre=$3,
       receptor_identificacion=$4,firma_digital=$5,estado='entregada'
-      where id=$1 and entregada_en is null returning id::text,entregada_en,receptor_nombre,receptor_identificacion`,
+      where id=$1 and entregada_en is null returning id::text,destinatario_nombre,entregada_en,receptor_nombre,receptor_identificacion`,
       [id.data,profile.id,input.receptorNombre,input.receptorIdentificacion,input.firmaDigital]);
     if(!rows.length)throw new Problem(409,'Este paquete ya fue entregado o no existe.');
+    await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,correspondencia_id)
+      select u.id,'correspondencia_entregada',$2,c.id from public.correspondencias c
+      join public.usuarios u on u.activo and u.rol='residente'
+      where c.id=$1 and (
+        exists(select 1 from public.ocupaciones o where o.apartamento_id=c.apartamento_id and o.ocupante_id=u.id and o.vigencia @> current_date)
+        or exists(select 1 from public.titularidades t where t.apartamento_id=c.apartamento_id and t.propietario_id=u.id and t.vigencia @> current_date))`,
+      [id.data,`La correspondencia para ${rows[0].destinatario_nombre || 'tu apartamento'} fue entregada a ${input.receptorNombre}.`]);
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values($1,'correspondencias',$2,'entregar',$3)`,[profile.id,id.data,{receptorNombre:input.receptorNombre}]);
     await db.query('COMMIT');res.json(rows[0]);

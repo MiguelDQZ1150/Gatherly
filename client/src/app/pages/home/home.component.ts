@@ -3,6 +3,7 @@ import { type IconName } from '../../shared/icon/icon.component';
 import { UI, type Tone } from '../../shared/ui';
 import type { GatherlyProfile, GatherlyRole } from '../../auth.service';
 import { ResidentService } from '../resident/resident.service';
+import {DeviceNotificationsService} from '../../device-notifications.service';
 
 interface HomeModule {
   title: string;
@@ -18,6 +19,7 @@ interface HomeModule {
   templateUrl: './home.component.html',
 })
 export class HomeComponent implements OnInit {
+  readonly deviceNotifications=inject(DeviceNotificationsService);
   @Input({ required: true }) profile!: GatherlyProfile;
   @Output() signedOut = new EventEmitter<void>();
   @Output() housingRequested = new EventEmitter<void>();

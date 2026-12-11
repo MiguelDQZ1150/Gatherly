@@ -22,6 +22,7 @@ import { ResidentCorrespondenceComponent } from './pages/resident/resident-corre
 import { MaintenanceComponent } from './pages/maintenance/maintenance.component';
 import {LandingComponent} from './pages/landing/landing.component';
 import {PwaInstallService} from './pwa-install.service';
+import {DeviceNotificationsService} from './device-notifications.service';
 
 type GatherlyPage = 'landing' | 'login' | 'recovery' | 'reset' | 'home' | 'housing' | 'users' | 'community' | 'reservations' | 'maintenance' | 'visits' | 'correspondence' | 'visit-history' | 'profile' | 'resident-access' | 'resident-visits' | 'resident-correspondence' | 'resident-apartment' | 'porter-home' | 'access-denied';
 type Role = NonNullable<GatherlyProfile['role']>;
@@ -60,6 +61,7 @@ function pageFromPath(path: string): GatherlyPage | null {
 export class AppComponent implements OnInit, OnDestroy {
   private currentPage: GatherlyPage = 'landing';
   private readonly pwaInstall=inject(PwaInstallService);
+  private readonly deviceNotifications=inject(DeviceNotificationsService);
   private readonly requestedPage = pageFromPath(window.location.pathname);
   private readonly onPopState = () => this.zone.run(() => this.restoreFromUrl());
   profile: GatherlyProfile | null = null;
@@ -114,6 +116,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.auth.getCurrentProfile().then((profile) => this.zone.run(() => {
       if(profile){
         this.profile=profile;
+        void this.deviceNotifications.sync(profile.id);
         if(this.page==='login' || (this.page==='landing' && this.requestedPage && !['landing','recovery','reset'].includes(this.requestedPage)))this.openProfile(profile);
       }else if(this.requestedPage && !['landing','login','recovery','reset'].includes(this.requestedPage)){
         this.go('login',true);
@@ -128,6 +131,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   openProfile(profile: GatherlyProfile): void {
     this.profile = profile;
+    void this.deviceNotifications.sync(profile.id);
     // Si se entró por un enlace directo (p. ej. /reservas) y el rol lo permite, se abre esa vista.
     const requested = this.requestedPage;
     const deepLink = requested && !['landing', 'login', 'recovery', 'reset'].includes(requested) && this.canOpen(requested);
@@ -260,6 +264,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   async signOut(): Promise<void> {
+    await this.deviceNotifications.signOut();
     await this.auth.signOut();
     this.profile = null;
     this.go('login', true);

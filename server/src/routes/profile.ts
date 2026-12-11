@@ -46,6 +46,12 @@ profile.patch('/',async(req,res)=>{
   }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
 });
 
+profile.get('/notifications/unread-count',async(_req,res)=>{
+  const current=res.locals.profile as ActiveProfile;
+  const {rows}=await database.query('select count(*)::integer as count from public.notificaciones where destinatario_id=$1 and leida_en is null',[current.id]);
+  res.json(rows[0]);
+});
+
 profile.get('/notifications',async(_req,res)=>{
   const current=res.locals.profile as ActiveProfile;
   const {rows}=await database.query(`select id::text,tipo,mensaje,creada_en,leida_en,
