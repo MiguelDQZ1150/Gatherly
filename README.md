@@ -74,7 +74,7 @@ Todas las tablas de `public` tienen RLS activado y el rol `anon` no tiene permis
 ### Notificaciones del teléfono (Web Push)
 
 En **Perfil → Notificaciones en este dispositivo**, cada usuario puede activar los
-avisos, enviar una prueba o desactivarlos. El permiso se solicita solo al pulsar
+avisos o desactivarlos. El permiso se solicita solo al pulsar
 «Activar notificaciones». En iPhone/iPad se debe abrir la app instalada en pantalla
 de inicio. Al cerrar sesión se desvincula la suscripción de ese dispositivo.
 

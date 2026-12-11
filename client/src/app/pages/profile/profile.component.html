@@ -23,7 +23,6 @@
         <div class="form-actions">
           @if(devicePush.active()){
             <button class="btn btn--secondary" type="button" [disabled]="devicePush.busy()" (click)="devicePush.disable()">Desactivar en este dispositivo</button>
-            <button class="btn btn--primary" type="button" [disabled]="devicePush.busy()" (click)="devicePush.test()">{{devicePush.busy() ? 'Procesando…' : 'Enviar prueba'}}</button>
           }@else{
             <button class="btn btn--secondary" type="button" [disabled]="devicePush.busy()" (click)="devicePush.sync(profile.id)">Actualizar estado</button>
             <button class="btn btn--primary" type="button" [disabled]="devicePush.busy() || !devicePush.ready() || !devicePush.enabled() || !devicePush.supported || (devicePush.ios && !devicePush.standalone) || devicePush.permission === 'denied'" (click)="devicePush.enable()"><app-icon name="bell" /> {{devicePush.busy() ? 'Activando…' : 'Activar notificaciones'}}</button>
