@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import {database} from '../config/database.js';
 
 interface PushConfig { publicKey:string; privateKey:string; dispatchSecret:string; subject:string; }

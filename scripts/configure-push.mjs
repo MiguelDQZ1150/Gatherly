@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 import {randomBytes} from 'node:crypto';
 import dotenv from 'dotenv';
 import {Pool} from 'pg';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 dotenv.config({path:resolve(root,'.env'),quiet:true});

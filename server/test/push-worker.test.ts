@@ -1,7 +1,7 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 const mocks=vi.hoisted(()=>({query:vi.fn(),send:vi.fn()}));
 vi.mock('../src/config/database.js',()=>({database:{query:mocks.query}}));
-vi.mock('web-push',()=>({default:{sendNotification:mocks.send}}));
+vi.mock('web-push',()=>({sendNotification:mocks.send}));
 import {dispatchPushQueue,resetPushConfigCache} from '../src/services/web-push.js';
 
 const job={delivery_id:'1',subscription_id:'2',attempts:1,endpoint:'https://fcm.googleapis.com/fcm/send/test',p256dh:'key',auth:'auth',

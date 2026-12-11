@@ -1,6 +1,6 @@
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import {randomBytes} from 'node:crypto';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import {as,api} from './helpers.js';
 import {database} from '../src/config/database.js';
 import {env} from '../src/config/env.js';
