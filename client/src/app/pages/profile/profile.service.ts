@@ -1,3 +1,4 @@
+﻿import { environment } from '../../../environments/environment';
 import {Injectable,inject} from '@angular/core';
 import {SUPABASE_CLIENT} from '../../supabase-client';
 import type {GatherlyProfile,GatherlyRole} from '../../auth.service';
@@ -11,10 +12,10 @@ export class ProfileService{
   private readonly auth=inject(SUPABASE_CLIENT).auth;
   private async request<T>(path:string,method='GET',body?:unknown):Promise<T>{
     const {data}=await this.auth.getSession();const token=data.session?.access_token;
-    if(!token)throw new Error('Tu sesión terminó. Inicia sesión nuevamente.');
-    const response=await fetch('/admin-api/profile'+path,{method,signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    if(!token)throw new Error('Tu sesiÃ³n terminÃ³. Inicia sesiÃ³n nuevamente.');
+    const response=await fetch(environment.apiUrl + '/admin-api/profile'+path,{method,signal:AbortSignal.timeout(25000),headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(typeof result.message==='string'?result.message:'No se pudo completar la operación.');
+    if(!response.ok)throw new Error(typeof result.message==='string'?result.message:'No se pudo completar la operaciÃ³n.');
     return result as T;
   }
   async details(){const data=await this.request<ProfileResponse>('/');return {id:data.id,name:data.nombre,email:data.correo,role:data.rol,telefono:data.telefono,residencias:data.residencias} as ProfileDetails}

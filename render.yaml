@@ -12,6 +12,8 @@ services:
         value: production
       - key: TRUST_PROXY
         value: "1"
+      - key: CLIENT_ORIGIN
+        value: https://gatherly-cilg.onrender.com
       - key: SUPABASE_URL
         value: https://glovphhyrbdneoewdotc.supabase.co
       - key: SUPABASE_PUBLISHABLE_KEY

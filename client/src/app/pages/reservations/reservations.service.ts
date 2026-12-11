@@ -1,3 +1,4 @@
+﻿import { environment } from '../../../environments/environment';
 import { Injectable, inject } from '@angular/core';
 import { SUPABASE_CLIENT } from '../../supabase-client';
 
@@ -25,15 +26,15 @@ export class ReservationsService {
   private async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const { data } = await this.auth.getSession();
     const token = data.session?.access_token;
-    if (!token) throw new Error('Tu sesión terminó. Inicia sesión nuevamente.');
-    const response = await fetch('/admin-api/reservations' + path, {
+    if (!token) throw new Error('Tu sesiÃ³n terminÃ³. Inicia sesiÃ³n nuevamente.');
+    const response = await fetch(environment.apiUrl + '/admin-api/reservations' + path, {
       method,
       signal: AbortSignal.timeout(25000),
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof result.message === 'string' ? result.message : 'No se pudo completar la operación.');
+    if (!response.ok) throw new Error(typeof result.message === 'string' ? result.message : 'No se pudo completar la operaciÃ³n.');
     return result as T;
   }
 
