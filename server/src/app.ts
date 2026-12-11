@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import cors from 'cors';
 import express from 'express';
@@ -69,6 +70,37 @@ app.get('/api/health/database', async (_req, res) => {
 
 // Errores que no maneja ningún módulo (JSON mal formado, cuerpo demasiado grande, rutas inexistentes).
 app.use(['/admin-api', '/api'], (_req, res) => { res.status(404).json({ message: 'Ruta no encontrada.' }); });
+
+const docsDir = resolve(__dirname, '../../docs/.vitepress/dist');
+const docsCsp = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      connectSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:'],
+      fontSrc: ["'self'", 'data:'],
+    },
+  },
+});
+const docsStatic = express.static(docsDir, { extensions: ['html'] });
+app.use('/docs', (req, res, next) => {
+  if (!existsSync(docsDir)) return next();
+  if (req.path === '/' && !req.originalUrl.split('?')[0].endsWith('/')) {
+    const queryIndex = req.originalUrl.indexOf('?');
+    const query = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+    return res.redirect(301, `/docs/${query}`);
+  }
+  return docsCsp(req, res, (cspErr) => {
+    if (cspErr) return next(cspErr);
+    return docsStatic(req, res, (staticErr) => {
+      if (staticErr) return next(staticErr);
+      const notFoundPage = resolve(docsDir, '404.html');
+      if (existsSync(notFoundPage)) return res.status(404).sendFile('404.html', { root: docsDir });
+      return res.status(404).json({ message: 'Ruta no encontrada.' });
+    });
+  });
+});
 
 if (env.NODE_ENV === 'production') {
   const browser = resolve(__dirname, '../../client/dist/client/browser');

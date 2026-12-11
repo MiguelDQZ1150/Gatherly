@@ -10,7 +10,10 @@
     "dev": "concurrently -k -n API,WEB -c blue,green \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "npm --workspace server run dev",
     "dev:client": "npm --workspace client start",
-    "build": "npm run build --workspace server && npm run build --workspace client",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "build": "npm run build --workspace server && npm run build --workspace client && npm run docs:build",
     "start": "npm --workspace server start",
     "dev:local": "concurrently -k -n API,WEB -c blue,green \"npm run dev:server\" \"npm --workspace client run start:local\"",
     "test": "npm --workspace server test",
@@ -20,7 +23,10 @@
     "db:stop": "npx supabase@3.6.0 stop"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "mermaid": "^11.17.2",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-mermaid": "^2.0.17"
   },
   "engines": {
     "node": ">=22"

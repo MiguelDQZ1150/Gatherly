@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .angular/
+docs/.vitepress/cache/
 .env
 .env.*
 !.env.example
