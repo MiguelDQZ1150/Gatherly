@@ -26,14 +26,29 @@ export class UsersService {
     const { data } = await this.auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw new Error('SesiÃ³n expirada. Inicia sesiÃ³n nuevamente.');
-    const response = await fetch(environment.apiUrl + '/admin-api/users' + path, {
-      method,
-      signal: AbortSignal.timeout(25000),
-      headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof result.message === 'string' ? result.message : 'No se pudo completar la operaciÃ³n.');
+    const canRetry = method === 'GET';
+    const attempts = canRetry ? 2 : 1;
+    let response: Response | undefined;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        response = await fetch(environment.apiUrl + '/admin-api/users' + path, {
+          method,
+          // El primer request puede despertar la instancia gratuita de Render.
+          signal: AbortSignal.timeout(65000),
+          headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+      } catch (error) {
+        const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+        if (!canRetry || attempt + 1 >= attempts || !timedOut) throw error;
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        continue;
+      }
+      if (![502, 503, 504].includes(response.status) || !canRetry || attempt + 1 >= attempts) break;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    const result = await response!.json().catch(() => ({}));
+    if (!response!.ok) throw new Error(typeof result.message === 'string' ? result.message : 'No se pudo completar la operaciÃ³n.');
     return result as T;
   }
 
