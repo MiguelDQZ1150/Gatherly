@@ -99,6 +99,10 @@ del permiso del navegador, la conectividad y los ajustes de notificaciones del s
 
 La portada pública está en `/` y el acceso a cuentas en `/ingresar`. La portada incluye
 el botón de instalación PWA y una guía para Android, iPhone/iPad y computador.
+El botón abre la invitación nativa cuando el navegador la ofrece; en caso contrario,
+muestra una guía según el dispositivo y permite copiar el enlace para abrirlo fuera
+de navegadores integrados. La señal `appinstalled` se trata como una solicitud aceptada,
+sin bloquear permanentemente el botón ni afirmar que Android terminó de instalar.
 La app instalada abre `/ingresar` y recupera la sesión cuando existe. Las rutas privadas
 siguen exigiendo sesión y permisos de rol.
 
