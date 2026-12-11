@@ -60,7 +60,9 @@ app.get('/api/health/database', async (_req, res) => {
     await database.query('SELECT 1');
     const provider = ['127.0.0.1', 'localhost'].includes(env.DATABASE_HOST) ? 'supabase-postgresql-local' : 'supabase-postgresql-remote';
     return res.json({ status: 'connected', provider });
-  } catch {
+  } catch (error) {
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    console.error('Comprobación de PostgreSQL fallida:', typeof code === 'string' ? code : 'sin código');
     return res.status(503).json({ status: 'unavailable' });
   }
 });
