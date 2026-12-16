@@ -3,7 +3,7 @@ import { convertToWebp } from '../../shared/convert-to-webp';
 import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UI } from '../../shared/ui';
-import { maintenanceStateLabel, maintenanceStateTone } from '../../shared/maintenance-status';
+import { maintenanceLogLabel, maintenanceStateLabel, maintenanceStateTone } from '../../shared/maintenance-status';
 import type { GatherlyProfile } from '../../auth.service';
 import { MaintenanceService, type MaintenanceLookups, type MaintenanceTask, type MaintenanceLog } from './maintenance.service';
 
@@ -21,6 +21,35 @@ export class MaintenanceComponent implements OnInit {
   @Input() reportOnOpen = false;
   private readonly service = inject(MaintenanceService);
   readonly tasks = signal<MaintenanceTask[]>([]);
+  readonly detailId = signal<string|null>(null);
+  readonly detail = computed(() => this.tasks().find(t => t.novedad_id === this.detailId()));
+  readonly timeline = computed(() => {
+    const task = this.detail();
+    if (!task) return [];
+    const changes = (task.historial ?? []).map(h => ({
+      key: 'h' + h.id, date: h.fecha, author: h.autor, text: h.observaciones,
+      title: h.anterior === h.estado ? 'Cambio de asignación o fecha'
+        : h.anterior === 'pendiente_verificacion' && h.estado === 'en_proceso' ? 'Corrección solicitada'
+        : h.estado === 'pendiente_verificacion' ? 'Enviado a verificación'
+        : h.estado === 'asignada' ? 'Trabajo asignado'
+        : h.estado === 'reportada' ? 'Novedad reportada' : maintenanceStateLabel(h.estado),
+      materials: null, photos: [],
+    }));
+    const logs = task.bitacora.map(log => ({
+      key: 'b' + log.id, date: log.registrada_en, author: log.tecnico, text: log.descripcion,
+      title: maintenanceLogLabel(log.tipo), materials: log.materiales, photos: log.fotos,
+    }));
+    return [...logs, ...changes].sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
+  });
+
+  correction(task: MaintenanceTask) {
+    if (task.estado !== 'en_proceso') return null;
+    // Una reprogramación conserva el estado y no resuelve la devolución.
+    const change = task.historial?.find(h => h.anterior !== h.estado);
+    return change?.anterior === 'pendiente_verificacion' && change.estado === 'en_proceso' ? change : null;
+  }
+
+  readonly corrections = computed(() => this.tasks().filter(t => this.correction(t)));
   readonly lookups = signal<MaintenanceLookups>({ categorias: [], tecnicos: [], apartamentos: [] });
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -53,11 +82,13 @@ export class MaintenanceComponent implements OnInit {
     const state = this.stateFilter();
     return this.tasks().filter(task => {
       const stateMatch = state === 'todos' ||
+        (state === 'correcciones' && !!this.correction(task)) ||
         (state === 'por_iniciar' && ['asignada','reportada','en_revision'].includes(task.estado)) ||
         (state === 'en_proceso' && ['en_proceso','pendiente','pendiente_informacion'].includes(task.estado)) ||
         (state === 'revision' && task.estado === 'pendiente_verificacion') ||
         (state === 'cerrada' && task.estado === 'cerrada');
-      const searchText = [task.descripcion,task.ubicacion,task.categoria,task.prioridad,task.apartamento,task.torre,task.tecnico,task.reportada_por]
+      const searchText = ['#' + task.novedad_id,task.descripcion,task.ubicacion,task.categoria,task.prioridad,this.apartmentLabel(task),task.tecnico,task.reportada_por,
+        ...task.bitacora.flatMap(log => [log.descripcion,log.materiales]), ...(task.historial ?? []).map(h => h.observaciones)]
         .filter(Boolean).join(' ').toLocaleLowerCase();
       return stateMatch && (!query || searchText.includes(query));
     });
@@ -68,7 +99,7 @@ export class MaintenanceComponent implements OnInit {
     const start = (page-1)*this.pageSize;
     return this.filteredTasks().slice(start,start+this.pageSize);
   });
-  readonly currentActionTask = computed(() => this.tasks().find(task => (task.asignacion_id ?? task.novedad_id) === this.actionTaskId()) ?? null);
+  readonly currentActionTask = computed(() => this.tasks().find(task => task.novedad_id === this.actionTaskId()) ?? null);
   readonly currentLogTask = computed(() => {
     const id = this.logTaskId();
     // Sin modal abierto no hay tarea: comparar null con asignacion_id null abría el modal con cualquier reporte sin asignar.
@@ -178,6 +209,7 @@ export class MaintenanceComponent implements OnInit {
   }
 
   openLog(task: MaintenanceTask) {
+    this.detailId.set(null);
     this.logDraft = { tipo: 'actividad', descripcion: '', materiales: '' };
     this.logPhotos.set([]);
     this.logTaskId.set(task.asignacion_id);
@@ -200,7 +232,8 @@ export class MaintenanceComponent implements OnInit {
   }
 
   openAction(task: MaintenanceTask, mode: 'submit'|'approve'|'return'|'assign'|'close'|'reassign') {
-    this.actionTaskId.set(task.asignacion_id ?? task.novedad_id);
+    this.detailId.set(null);
+    this.actionTaskId.set(task.novedad_id);
     this.actionMode.set(mode);
     this.actionNotes.set('');
     this.assignmentDraft = mode === 'reassign'

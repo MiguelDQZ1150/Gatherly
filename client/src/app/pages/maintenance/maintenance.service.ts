@@ -6,7 +6,11 @@ export interface MaintenanceLog {
   id: string; tipo: 'diagnostico'|'actividad'|'impedimento'|'resultado'; descripcion: string;
   materiales: string|null; registrada_en: string; tecnico: string; fotos: { path: string; url: string|null }[];
 }
+export interface MaintenanceEvent {
+  id: string; fecha: string; autor: string; anterior: string|null; estado: string; observaciones: string|null;
+}
 export interface MaintenanceTask {
+  asignada_en: string|null; historial: MaintenanceEvent[];
   novedad_id: string; estado: string; descripcion: string; ubicacion: string; reportada_en: string;
   apartamento_id: string|null; categoria: string; prioridad: string|null; apartamento: string|null; torre: string|null;
   reportada_por: string; intervencion_id: string|null; iniciada_en: string|null; cerrada_en: string|null;

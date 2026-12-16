@@ -19,15 +19,16 @@
       </div>
 
       <app-panel [eyebrow]="isAdmin() ? 'Seguimiento operativo' : 'Tus órdenes'" [title]="isAdmin() ? 'Trabajos y actividades' : 'Hola, ' + myName() + ': tus trabajos'" [description]="isAdmin() ? '' : openTasks().length + ' trabajos activos asignados a tu cuenta.'" [flush]="true">
+        <button panelActions type="button" class="btn btn--secondary btn--sm" (click)="load()">Actualizar</button>
         <app-status-badge panelActions tone="neutral">{{ filteredTasks().length }} registros</app-status-badge>
         <div class="panel-pad">
           <div class="toolbar">
-            <app-search-field class="toolbar__grow" [value]="search()" (valueChange)="setSearch($event)" placeholder="Descripción, ubicación, residente o técnico" />
-            <label appField label="Estado"><select [ngModel]="stateFilter()" (ngModelChange)="setStateFilter($event)"><option value="todos">Todos los estados</option><option value="por_iniciar">Por iniciar</option><option value="en_proceso">En ejecución</option><option value="revision">Por verificar</option><option value="cerrada">Cerrados</option></select></label>
+            <app-search-field class="toolbar__grow" [value]="search()" (valueChange)="setSearch($event)" placeholder="Orden, apartamento, ubicación o actividad" />
+            <label appField label="Estado"><select [ngModel]="stateFilter()" (ngModelChange)="setStateFilter($event)"><option value="todos">Todos los estados</option><option value="por_iniciar">Por iniciar</option><option value="en_proceso">En ejecución</option><option value="correcciones">Por corregir ({{ corrections().length }})</option><option value="revision">Por verificar</option><option value="cerrada">Cerrados</option></select></label>
           </div>
         </div>
         @if (!pagedTasks().length) {
-          <div class="panel-pad"><app-empty-state icon="wrench" [title]="isAdmin() ? 'No hay trabajos para esos filtros' : 'No tienes trabajos asignados'">Cuando haya trabajos, aparecerán aquí con su estado y su bitácora.</app-empty-state></div>
+          <div class="panel-pad"><app-empty-state icon="wrench" [title]="tasks().length ? 'No hay trabajos para esos filtros' : 'No hay trabajos disponibles'">Aquí aparecerán los trabajos con su estado y su bitácora.</app-empty-state></div>
         } @else {
           <div class="table-wrap">
             <table class="data-table">
@@ -36,14 +37,15 @@
                 @for (task of pagedTasks(); track task.novedad_id) {
                   <tr>
                     <td data-label="Trabajo"><div class="task">
-                      <small class="task__category">{{ task.categoria }}</small>
+                      <small class="task__category">#{{ task.novedad_id }} · {{ task.categoria }}</small>
                       <strong>{{ task.descripcion }}</strong>
                       <small>{{ apartmentLabel(task) }} · {{ task.ubicacion }}</small>
+                      <button type="button" class="btn btn--secondary btn--sm" (click)="detailId.set(task.novedad_id)">Ver detalles</button>
                       <app-photo-grid [photos]="task.fotos_reporte" alt="Fotografía del reporte" />
                     </div></td>
                     <td data-label="Responsable">{{ isAdmin() ? (task.tecnico || 'Sin asignar') : task.reportada_por }}</td>
                     <td data-label="Programación">{{ task.programada_en | dateTime: 'Sin programar' }}</td>
-                    <td data-label="Estado"><app-status-badge [tone]="stateTone(task.estado)">{{ stateLabel(task.estado) }}</app-status-badge></td>
+                    <td data-label="Estado"><app-status-badge [tone]="correction(task) ? 'warning' : stateTone(task.estado)">{{ correction(task) ? 'Por corregir' : stateLabel(task.estado) }}</app-status-badge></td>
                     <td data-label="Bitácora"><app-work-log [entries]="task.bitacora" [summary]="task.bitacora.length + ' registros'" /></td>
                     <td data-label="Acciones"><div class="cell-actions">
                       @if (isAdmin() && task.estado === 'reportada' && !task.asignacion_id) {
@@ -73,6 +75,49 @@
       </app-panel>
     }
   </div>
+
+  @if (detail(); as task) {
+    <app-modal [eyebrow]="'Orden #' + task.novedad_id + ' · ' + task.categoria" [title]="apartmentLabel(task)" [description]="task.ubicacion" size="lg" (close)="detailId.set(null)">
+      <div class="form-stack order-detail">
+        <div>
+          <app-status-badge [tone]="correction(task) ? 'warning' : stateTone(task.estado)">{{ correction(task) ? 'Por corregir' : stateLabel(task.estado) }}</app-status-badge>
+          <p>{{ task.descripcion }}</p>
+          <app-photo-grid [photos]="task.fotos_reporte" alt="Foto de la novedad" />
+        </div>
+        @if (correction(task); as change) {
+          <app-alert tone="warning"><strong>Corrección solicitada · {{ change.fecha | dateTime }}</strong><br />{{ change.observaciones }}</app-alert>
+        }
+        <dl class="order-facts">
+          <div><dt>Reportado por</dt><dd>{{ task.reportada_por }} · {{ task.reportada_en | dateTime }}</dd></div>
+          <div><dt>Técnico</dt><dd>{{ task.tecnico || 'Sin asignar' }} @if (task.asignada_en) { · {{ task.asignada_en | dateTime }} }</dd></div>
+          <div><dt>Programación</dt><dd>{{ task.programada_en | dateTime: 'Sin programar' }}</dd></div>
+          <div><dt>Prioridad</dt><dd>{{ task.prioridad || 'Sin definir' }}</dd></div>
+          @if (task.iniciada_en) { <div><dt>Inicio</dt><dd>{{ task.iniciada_en | dateTime }}</dd></div> }
+          @if (task.cerrada_en) { <div><dt>Cierre</dt><dd>{{ task.cerrada_en | dateTime }}</dd></div> }
+        </dl>
+        @if (task.resumen_consultable) { <app-alert tone="success">{{ task.resumen_consultable }}</app-alert> }
+        <h3>Seguimiento del trabajo</h3>
+        <ol class="order-history">
+          @for (entry of timeline(); track entry.key) {
+            <li>
+              <strong>{{ entry.title }}</strong>
+              <small>{{ entry.author }} · {{ entry.date | dateTime }}</small>
+              @if (entry.text) { <p>{{ entry.text }}</p> }
+              @if (entry.materials) { <p>Materiales utilizados: {{ entry.materials }}</p> }
+              <app-photo-grid [photos]="entry.photos" alt="Foto del avance" />
+            </li>
+          } @empty { <li>Aún no hay movimientos registrados.</li> }
+        </ol>
+        <div class="modal-actions">
+          <button type="button" class="btn btn--secondary" (click)="detailId.set(null)">Cerrar</button>
+          @if (!isAdmin() && task.asignacion_id && !['cerrada','pendiente_verificacion'].includes(task.estado)) {
+            <button type="button" class="btn btn--secondary" (click)="openLog(task)">{{ correction(task) ? 'Registrar corrección' : 'Registrar avance' }}</button>
+            <button type="button" class="btn btn--primary" [disabled]="!task.bitacora.length" (click)="openAction(task, 'submit')">Enviar a verificación</button>
+          }
+        </div>
+      </div>
+    </app-modal>
+  }
 
   @if (createOpen()) {
     <app-modal eyebrow="Nueva asignación" title="Crear trabajo de mantenimiento" description="El trabajo se asignará directamente al técnico seleccionado." size="lg" [closeDisabled]="processingPhotos() || saving()" (close)="closeCreate()">
@@ -128,6 +173,8 @@
   @if (currentLogTask(); as task) {
     <app-modal [eyebrow]="'Bitácora · ' + taskTitle(task)" title="Registrar avance" description="Los avances quedan visibles para administración." [closeDisabled]="processingPhotos() || saving()" (close)="closeLog()">
       <form class="form-stack" (ngSubmit)="saveLog()">
+        <strong>{{ apartmentLabel(task) }} · {{ task.ubicacion }}</strong>
+        @if (correction(task); as change) { <app-alert tone="warning">{{ change.observaciones }}</app-alert> }
         <label appField label="Tipo de registro"><select name="logType" [(ngModel)]="logDraft.tipo"><option value="diagnostico">Diagnóstico</option><option value="actividad">Actividad realizada</option><option value="impedimento">Impedimento</option><option value="resultado">Resultado</option></select></label>
         <label appField label="Detalle"><textarea name="logDescription" [(ngModel)]="logDraft.descripcion" required minlength="3" maxlength="2000" rows="4" placeholder="Describe lo que revisaste o realizaste"></textarea></label>
         <label appField label="Materiales utilizados" [optional]="true"><textarea name="materials" [(ngModel)]="logDraft.materiales" maxlength="1000" rows="2"></textarea></label>

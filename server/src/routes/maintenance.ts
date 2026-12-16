@@ -99,7 +99,13 @@ const taskSelect = `select n.id::text as novedad_id, n.estado::text as estado, n
     n.reportada_en, n.apartamento_id::text, cat.nombre as categoria, pr.nombre as prioridad,
     ap.codigo as apartamento, coalesce(t.nombre,t.codigo) as torre, reporter.nombre as reportada_por,
     i.id::text as intervencion_id, i.iniciada_en, i.cerrada_en, i.resumen_consultable,
-    am.id::text as asignacion_id, am.programada_en, am.finalizada_en,
+    am.id::text as asignacion_id, am.asignada_en, am.programada_en, am.finalizada_en,
+    coalesce((select json_agg(json_build_object(
+      'id',h.id::text,'fecha',h.registrado_en,'autor',actor.nombre,
+      'anterior',h.estado_anterior,'estado',h.estado_nuevo,'observaciones',h.observaciones
+    ) order by h.registrado_en desc,h.id desc)
+      from public.historial_novedades h join public.usuarios actor on actor.id=h.responsable_id
+      where h.novedad_id=n.id),'[]'::json) as historial,
     technician.id::text as tecnico_id, technician.nombre as tecnico,
     coalesce((select json_agg(json_build_object('id',b.id::text,'tipo',b.tipo,'descripcion',b.descripcion,'materiales',b.materiales,'registrada_en',b.registrada_en,'tecnico',tech.nombre,
       'fotos',coalesce((select json_agg(e.clave_archivo order by e.cargada_en,e.id) from public.evidencias_mantenimiento e where e.bitacora_id=b.id),'[]'::json)) order by b.registrada_en,b.id)
