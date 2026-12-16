@@ -1,3 +1,4 @@
+import { MaintenancePhotosComponent } from './photo-picker.component';
 import { convertToWebp } from '../../shared/convert-to-webp';
 import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { MaintenanceService, type MaintenanceLookups, type MaintenanceTask, type
 
 @Component({
   selector: 'app-maintenance',
-  imports: [...UI, FormsModule],
+  imports: [...UI, FormsModule, MaintenancePhotosComponent],
   templateUrl: './maintenance.component.html',
   styleUrl: './maintenance.component.css',
 })
@@ -119,23 +120,28 @@ export class MaintenanceComponent implements OnInit {
     this.reportOpen.set(true);
   }
 
-  closeReport() { if (!this.saving()) this.reportOpen.set(false); }
+  closeReport() { if (!this.saving() && !this.processingPhotos()) this.reportOpen.set(false); }
 
   apartmentsForTower(towerId: string) { return this.lookups().apartamentos.filter(item => item.torre_id === towerId); }
   setDraftTower(towerId: string) { this.draft.torreId = towerId; this.draft.apartamentoId = ''; }
   setReportTower(towerId: string) { this.reportDraft.torreId = towerId; this.reportDraft.apartamentoId = ''; }
 
+  readonly processingPhotos = signal(false);
+
   async onPhotosSelected(event: Event, target: 'report'|'create'|'log') {
     const input = event.target as HTMLInputElement;
+    if (this.processingPhotos() || this.saving() || !input.files?.length) return;
+    this.processingPhotos.set(true);
     this.error.set('');
     try {
       const files = Array.from(input.files ?? []);
       const targetSignal = target === 'report' ? this.reportPhotos : target === 'create' ? this.createPhotos : this.logPhotos;
       if (files.length + targetSignal().length > 3) throw new Error('Puedes adjuntar máximo 3 fotografías por registro.');
-      const converted = await Promise.all(files.map(file => convertToWebp(file)));
+      const converted: string[] = [];
+      for (const file of files) converted.push(await convertToWebp(file, true));
       targetSignal.set([...targetSignal(), ...converted]);
     } catch (error) { this.error.set(error instanceof Error ? error.message : 'No se pudieron procesar las fotografías.'); }
-    finally { input.value = ''; }
+    finally { input.value = ''; this.processingPhotos.set(false); }
   }
 
   removePhoto(target: 'report'|'create'|'log', index: number) {
@@ -144,6 +150,7 @@ export class MaintenanceComponent implements OnInit {
   }
 
   async submitReport() {
+    if (this.processingPhotos()) return;
     if (this.saving()) return;
     if (!this.reportPhotos().length) { this.error.set('Adjunta al menos una fotografía de la novedad.'); return; }
     this.saving.set(true); this.error.set('');
@@ -155,9 +162,10 @@ export class MaintenanceComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
-  closeCreate() { if (!this.saving()) this.createOpen.set(false); }
+  closeCreate() { if (!this.saving() && !this.processingPhotos()) this.createOpen.set(false); }
 
   async createTask() {
+    if (this.processingPhotos()) return;
     if (this.saving()) return;
     this.error.set(''); this.saving.set(true);
     try {
@@ -176,9 +184,10 @@ export class MaintenanceComponent implements OnInit {
     this.error.set('');
   }
 
-  closeLog() { if (!this.saving()) this.logTaskId.set(null); }
+  closeLog() { if (!this.saving() && !this.processingPhotos()) this.logTaskId.set(null); }
 
   async saveLog() {
+    if (this.processingPhotos()) return;
     const task = this.currentLogTask();
     if (!task?.asignacion_id || this.saving()) return;
     this.saving.set(true); this.error.set('');

@@ -75,7 +75,7 @@
   </div>
 
   @if (createOpen()) {
-    <app-modal eyebrow="Nueva asignación" title="Crear trabajo de mantenimiento" description="El trabajo se asignará directamente al técnico seleccionado." size="lg" [closeDisabled]="saving()" (close)="closeCreate()">
+    <app-modal eyebrow="Nueva asignación" title="Crear trabajo de mantenimiento" description="El trabajo se asignará directamente al técnico seleccionado." size="lg" [closeDisabled]="processingPhotos() || saving()" (close)="closeCreate()">
       <form class="form-stack" (ngSubmit)="createTask()">
         <div class="form-grid">
           <label appField label="Categoría"><select name="category" [(ngModel)]="draft.categoriaId" required>@for (item of lookups().categorias; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label>
@@ -89,21 +89,21 @@
             <label appField label="Apartamento"><select name="apartment" [(ngModel)]="draft.apartamentoId" required [disabled]="!draft.torreId"><option value="">Selecciona un apartamento</option>@for (item of apartmentsForTower(draft.torreId); track item.id) { <option [value]="item.id">{{ item.codigo }}</option> }</select></label>
           </div>
         }
-        <label appField label="Registro fotográfico" [optional]="true" hint="Máximo 3 fotos WebP, 1 MB cada una."><input type="file" accept="image/*" multiple (change)="onPhotosSelected($event, 'create')" /></label>
-        <app-photo-grid [photos]="createPhotos()" [removable]="true" alt="Vista previa de evidencia" (remove)="removePhoto('create', $event)" />
+        <app-maintenance-photos [photos]="createPhotos()" [processing]="processingPhotos()" [saving]="saving()"
+          (selectFiles)="onPhotosSelected($event, 'create')" (remove)="removePhoto('create', $event)" />
         <div class="form-grid">
           <label appField label="Asignar a"><select name="technician" [(ngModel)]="draft.tecnicoId" required>@for (person of lookups().tecnicos; track person.id) { <option [value]="person.id">{{ person.nombre }} · {{ person.correo }}</option> }</select></label>
           <label appField label="Programar para" [optional]="true"><input name="scheduled" type="datetime-local" [(ngModel)]="draft.programadaEn" /></label>
         </div>
         @if (!lookups().tecnicos.length) { <app-alert tone="warning">No hay cuentas activas con rol Mantenimiento. Crea una desde Administración → Usuarios.</app-alert> }
         @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
-        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeCreate()" [disabled]="saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="saving() || !lookups().tecnicos.length">{{ saving() ? 'Asignando…' : 'Crear y asignar' }}</button></div>
+        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeCreate()" [disabled]="processingPhotos() || saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="processingPhotos() || saving() || !lookups().tecnicos.length">{{ saving() ? 'Asignando…' : 'Crear y asignar' }}</button></div>
       </form>
     </app-modal>
   }
 
   @if (reportOpen()) {
-    <app-modal eyebrow="Reporte operativo" title="Reportar una novedad" description="Administración recibirá el reporte para revisarlo y asignarlo." size="lg" [closeDisabled]="saving()" (close)="closeReport()">
+    <app-modal eyebrow="Reporte operativo" title="Reportar una novedad" description="Administración recibirá el reporte para revisarlo y asignarlo." size="lg" [closeDisabled]="processingPhotos() || saving()" (close)="closeReport()">
       <form class="form-stack" (ngSubmit)="submitReport()">
         <div class="form-grid">
           <label appField label="Categoría"><select name="reportCategory" [(ngModel)]="reportDraft.categoriaId" required>@for (item of lookups().categorias; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></label>
@@ -117,24 +117,24 @@
             <label appField label="Apartamento"><select name="reportApartment" [(ngModel)]="reportDraft.apartamentoId" required [disabled]="!reportDraft.torreId"><option value="">Selecciona un apartamento</option>@for (item of apartmentsForTower(reportDraft.torreId); track item.id) { <option [value]="item.id">{{ item.codigo }}</option> }</select></label>
           </div>
         }
-        <label appField label="Fotografías de la novedad" hint="Obligatorio · hasta 3 fotos WebP."><input type="file" accept="image/*" multiple (change)="onPhotosSelected($event, 'report')" /></label>
-        <app-photo-grid [photos]="reportPhotos()" [removable]="true" alt="Vista previa del reporte" (remove)="removePhoto('report', $event)" />
+        <app-maintenance-photos [required]="true" [photos]="reportPhotos()" [processing]="processingPhotos()" [saving]="saving()"
+          (selectFiles)="onPhotosSelected($event, 'report')" (remove)="removePhoto('report', $event)" />
         @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
-        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeReport()" [disabled]="saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="saving() || !reportPhotos().length">{{ saving() ? 'Enviando…' : 'Enviar reporte' }}</button></div>
+        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeReport()" [disabled]="processingPhotos() || saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="processingPhotos() || saving() || !reportPhotos().length">{{ saving() ? 'Enviando…' : 'Enviar reporte' }}</button></div>
       </form>
     </app-modal>
   }
 
   @if (currentLogTask(); as task) {
-    <app-modal [eyebrow]="'Bitácora · ' + taskTitle(task)" title="Registrar avance" description="Los avances quedan visibles para administración." [closeDisabled]="saving()" (close)="closeLog()">
+    <app-modal [eyebrow]="'Bitácora · ' + taskTitle(task)" title="Registrar avance" description="Los avances quedan visibles para administración." [closeDisabled]="processingPhotos() || saving()" (close)="closeLog()">
       <form class="form-stack" (ngSubmit)="saveLog()">
         <label appField label="Tipo de registro"><select name="logType" [(ngModel)]="logDraft.tipo"><option value="diagnostico">Diagnóstico</option><option value="actividad">Actividad realizada</option><option value="impedimento">Impedimento</option><option value="resultado">Resultado</option></select></label>
         <label appField label="Detalle"><textarea name="logDescription" [(ngModel)]="logDraft.descripcion" required minlength="3" maxlength="2000" rows="4" placeholder="Describe lo que revisaste o realizaste"></textarea></label>
         <label appField label="Materiales utilizados" [optional]="true"><textarea name="materials" [(ngModel)]="logDraft.materiales" maxlength="1000" rows="2"></textarea></label>
-        <label appField label="Registro fotográfico" [optional]="true" hint="Máximo 3 fotos WebP."><input type="file" accept="image/*" multiple (change)="onPhotosSelected($event, 'log')" /></label>
-        <app-photo-grid [photos]="logPhotos()" [removable]="true" alt="Vista previa del avance" (remove)="removePhoto('log', $event)" />
+        <app-maintenance-photos [photos]="logPhotos()" [processing]="processingPhotos()" [saving]="saving()"
+          (selectFiles)="onPhotosSelected($event, 'log')" (remove)="removePhoto('log', $event)" />
         @if (error()) { <app-alert tone="danger">{{ error() }}</app-alert> }
-        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeLog()" [disabled]="saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar en bitácora' }}</button></div>
+        <div class="modal-actions"><button type="button" class="btn btn--secondary" (click)="closeLog()" [disabled]="processingPhotos() || saving()">Cancelar</button><button class="btn btn--primary" type="submit" [disabled]="processingPhotos() || saving()">{{ saving() ? 'Guardando…' : 'Guardar en bitácora' }}</button></div>
       </form>
     </app-modal>
   }

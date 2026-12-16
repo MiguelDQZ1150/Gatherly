@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import { privateStorage } from '../services/private-photo-storage.js';
 import { decodeWebp } from '../services/decode-webp.js';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -27,20 +29,32 @@ interface Profile { id: string; authId: string; nombre: string; rol: z.infer<typ
 export const maintenance = Router();
 const photoBucket = 'img_mantenimiento';
 
+async function maintenancePhoto(photo: string) {
+  // Algunos navegadores solo pueden exportar el lienzo como JPEG o PNG.
+  if (!photo.startsWith('data:image/jpeg;base64,')) return decodeWebp(photo);
+  const data = Buffer.from(photo.slice('data:image/jpeg;base64,'.length), 'base64');
+  if (data.length > 1048576 || data[0] !== 255 || data[1] !== 216)
+    throw new Problem(400, 'La foto JPG no es válida o supera 1 MB.');
+  const converted = await sharp(data, { limitInputPixels: 1800 * 1800 }).webp({ quality: 80 }).toBuffer()
+    .catch(() => { throw new Problem(400, 'No se pudo convertir la foto JPG. Selecciona otra imagen.'); });
+  if (converted.length > 1048576) throw new Problem(400, 'Selecciona una foto más pequeña.');
+  return converted;
+}
+
 async function uploadPhotos(profile: Profile, photos: string[], noveltyId?: string) {
   if (!photos.length) return [] as string[];
-  if (!supabaseAdmin) throw new Problem(503, 'Configura SUPABASE_SECRET_KEY para guardar fotografías.');
+  const storage = await privateStorage(photoBucket);
   const paths: string[] = [];
   try {
     for (const photo of photos) {
       const path = `${noveltyId ?? profile.id}/${randomUUID()}.webp`;
-      const { error } = await supabaseAdmin.storage.from(photoBucket).upload(path, decodeWebp(photo), { contentType: 'image/webp', cacheControl: '3600', upsert: false });
+      const { error } = await storage.upload(path, await maintenancePhoto(photo), { contentType: 'image/webp', cacheControl: '3600', upsert: false });
       if (error) throw new Problem(503, 'No se pudo guardar una fotografía. Inténtalo nuevamente.');
       paths.push(path);
     }
     return paths;
   } catch (error) {
-    if (paths.length) await supabaseAdmin.storage.from(photoBucket).remove(paths).catch(() => undefined);
+    if (paths.length) await storage.remove(paths).catch(() => undefined);
     throw error;
   }
 }

@@ -29,7 +29,7 @@ export class MaintenanceService {
     if (!token) throw new Error('SesiÃ³n expirada. Inicia sesiÃ³n nuevamente.');
     const response = await fetch(environment.apiUrl + '/admin-api/maintenance' + path, {
       method,
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(method === 'POST' && body && typeof body === 'object' && 'fotos' in body ? 90000 : 25000),
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
