@@ -1,3 +1,4 @@
+import { decodeWebp } from '../services/decode-webp.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { moduleErrors, Problem, requireSession } from '../http.js';
@@ -25,15 +26,6 @@ const reviewInput = z.object({ decision: z.enum(['aprobar', 'devolver']), observ
 interface Profile { id: string; authId: string; nombre: string; rol: z.infer<typeof roles>; }
 export const maintenance = Router();
 const photoBucket = 'img_mantenimiento';
-
-function decodeWebp(dataUrl: string): Buffer {
-  const match = dataUrl.match(/^data:image\/webp;base64,([A-Za-z0-9+/]+={0,2})$/);
-  if (!match) throw new Problem(400, 'Las evidencias deben ser imágenes WebP.');
-  const data = Buffer.from(match[1], 'base64');
-  if (!data.length || data.length > 1024 * 1024 || data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 12) !== 'WEBP')
-    throw new Problem(400, 'Cada fotografía debe ser WebP válida y pesar máximo 1 MB.');
-  return data;
-}
 
 async function uploadPhotos(profile: Profile, photos: string[], noveltyId?: string) {
   if (!photos.length) return [] as string[];

@@ -1,3 +1,4 @@
+import { convertToWebp } from '../../shared/convert-to-webp';
 import {Component,EventEmitter,Input,OnInit,Output,signal} from '@angular/core';
 import { UI } from '../../shared/ui';
 import {FormsModule} from '@angular/forms';
@@ -26,10 +27,52 @@ export class CorrespondenceComponent implements OnInit{
     finally{this.loading.set(false)}
   }
   towerChanged(){this.selectedApartment=''}
+  readonly photos = signal<string[]>([]);
+  readonly processing = signal(false);
+  readonly photoError = signal('');
+  readonly gallery = signal<string[] | null>(null);
+  readonly loadingPhotos = signal(false);
+
+  async addPhotos(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length || this.processing() || this.saving()) return;
+    this.photoError.set('');
+    if (files.length + this.photos().length > 3) {
+      this.photoError.set('Puedes adjuntar hasta 3 fotos. Selecciona menos archivos.');
+      return;
+    }
+    this.processing.set(true);
+    try {
+      const converted: string[] = [];
+      for (const file of files) converted.push(await convertToWebp(file));
+      this.photos.update(current => [...current, ...converted]);
+    } catch {
+      this.photoError.set('No se pudo preparar la selección. Usa imágenes JPG, PNG o WebP más pequeñas.');
+    } finally { this.processing.set(false); }
+  }
+
+  removePhoto(index: number) {
+    this.photoError.set('');
+    this.photos.update(current => current.filter((_, i) => i !== index));
+  }
+
+  async showPhotos(item: CorrespondenceItem) {
+    this.loadingPhotos.set(true);
+    this.error.set('');
+    try {
+      const urls = await this.service.photos(item.id);
+      this.gallery.set(urls);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'No se pudieron cargar las fotos.');
+    } finally { this.loadingPhotos.set(false); }
+  }
+
   async receive(){
+    if (this.saving() || this.processing()) return;
     this.error.set('');this.success.set('');if(!this.selectedApartment){this.error.set('Selecciona el apartamento de destino.');return}
     this.saving.set(true);
-    try{const result=await this.service.receive({apartamentoId:this.selectedApartment,destinatarioNombre:this.recipient.trim(),descripcion:this.description.trim()});this.success.set(`Paquete registrado. Se notificó a ${result.residentesNotificados} residente${result.residentesNotificados===1?'':'s'}.`);this.recipient='';this.description='';this.selectedApartment='';await this.load()}
+    try{const result=await this.service.receive({apartamentoId:this.selectedApartment,destinatarioNombre:this.recipient.trim(),descripcion:this.description.trim(),fotos:this.photos()});this.photos.set([]);this.photoError.set('');this.success.set(`Paquete registrado. Se notificó a ${result.residentesNotificados} residente${result.residentesNotificados===1?'':'s'}.`);this.recipient='';this.description='';this.selectedApartment='';await this.load()}
     catch(error){this.error.set(error instanceof Error?error.message:'No se pudo registrar el paquete.')}
     finally{this.saving.set(false)}
   }

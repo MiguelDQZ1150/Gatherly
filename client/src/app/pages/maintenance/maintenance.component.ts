@@ -1,3 +1,4 @@
+import { convertToWebp } from '../../shared/convert-to-webp';
 import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UI } from '../../shared/ui';
@@ -131,36 +132,10 @@ export class MaintenanceComponent implements OnInit {
       const files = Array.from(input.files ?? []);
       const targetSignal = target === 'report' ? this.reportPhotos : target === 'create' ? this.createPhotos : this.logPhotos;
       if (files.length + targetSignal().length > 3) throw new Error('Puedes adjuntar máximo 3 fotografías por registro.');
-      const converted = await Promise.all(files.map(file => this.convertToWebp(file)));
+      const converted = await Promise.all(files.map(file => convertToWebp(file)));
       targetSignal.set([...targetSignal(), ...converted]);
     } catch (error) { this.error.set(error instanceof Error ? error.message : 'No se pudieron procesar las fotografías.'); }
     finally { input.value = ''; }
-  }
-
-  private async convertToWebp(file: File): Promise<string> {
-    if (!file.type.startsWith('image/')) throw new Error('Selecciona archivos de imagen.');
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('El navegador no pudo procesar la fotografía.');
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    let quality = .84;
-    let blob = await new Promise<Blob|null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
-    while (blob && blob.size > 1024 * 1024 && quality > .45) {
-      quality -= .1;
-      blob = await new Promise<Blob|null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
-    }
-    if (!blob || blob.type !== 'image/webp' || blob.size > 1024 * 1024) throw new Error('Cada fotografía debe pesar menos de 1 MB.');
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('No se pudo leer la fotografía.'));
-      reader.readAsDataURL(blob);
-    });
   }
 
   removePhoto(target: 'report'|'create'|'log', index: number) {

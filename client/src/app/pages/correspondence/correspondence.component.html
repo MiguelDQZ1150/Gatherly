@@ -16,8 +16,21 @@
               <label appField label="Torre / bloque"><select name="tower" [(ngModel)]="selectedTower" (ngModelChange)="towerChanged()" required><option value="" disabled>Seleccionar torre o bloque</option>@for (tower of towers; track tower.id) { <option [value]="tower.id">{{ tower.name }}</option> }</select></label>
               <label appField label="Apartamento"><select name="apartment" [(ngModel)]="selectedApartment" required [disabled]="!filteredDestinations.length"><option value="" disabled>Seleccionar apartamento</option>@for (item of filteredDestinations; track item.id) { <option [value]="item.id">{{ item.apartamento }} · {{ item.residentes }}</option> }</select></label>
             </div>
+            <fieldset class="plain-fieldset package-photos" [disabled]="processing() || saving()">
+              <legend>Fotos del paquete <span class="muted">(opcional)</span></legend>
+              <small class="field__hint">Hasta 3 fotos en JPG, PNG o WebP. Se comprimen al adjuntarlas.</small>
+              <div class="photo-actions">
+                <input #picker hidden type="file" multiple accept="image/jpeg,image/png,image/webp" (change)="addPhotos(picker)" />
+                <input #camera hidden type="file" accept="image/*" capture="environment" (change)="addPhotos(camera)" />
+                <button type="button" class="btn btn--secondary btn--sm" (click)="picker.click()" [disabled]="photos().length >= 3"><app-icon name="upload" /> Adjuntar fotos</button>
+                <button type="button" class="btn btn--secondary btn--sm camera" (click)="camera.click()" [disabled]="photos().length >= 3">Tomar foto</button>
+                <small aria-live="polite">{{ processing() ? 'Preparando fotos…' : photos().length + ' de 3' }}</small>
+              </div>
+              <app-photo-grid [photos]="photos()" [removable]="true" (remove)="removePhoto($event)" alt="Vista previa del paquete" />
+              @if (photoError()) { <small class="field__error" role="alert">{{ photoError() }}</small> }
+            </fieldset>
             <app-alert tone="info">Al registrar, se notificará a los residentes activos del apartamento seleccionado. La entrega se confirma con el nombre y la firma de quien recibe.</app-alert>
-            <button class="btn btn--primary btn--block" type="submit" [disabled]="saving() || !destinations().length">{{ saving() ? 'Registrando…' : 'Registrar correspondencia' }}<app-icon name="arrow-right" /></button>
+            <button class="btn btn--primary btn--block" type="submit" [disabled]="saving() || processing() || !destinations().length">{{ saving() ? 'Registrando…' : 'Registrar correspondencia' }}<app-icon name="arrow-right" /></button>
           </form>
         }
       </app-panel>
@@ -30,6 +43,9 @@
           @for (item of items(); track item.id) {
             <app-list-item [avatar]="item.destinatario_nombre" [title]="item.destinatario_nombre" [subtitle]="item.descripcion" [meta]="item.torre + ' · Apartamento ' + item.apartamento + ' · Recibido ' + (item.recibida_en | dateTime)">
               <app-status-badge itemEnd [tone]="item.entregada_en ? 'success' : 'warning'">{{ item.entregada_en ? 'Entregado' : 'Pendiente' }}</app-status-badge>
+              @if (item.tiene_fotos) {
+                <button type="button" class="btn btn--secondary btn--sm" [disabled]="loadingPhotos()" (click)="showPhotos(item)">Ver fotos</button>
+              }
               @if (item.entregada_en) {
                 <small class="muted grow">Entregado a {{ item.receptor_nombre }} · ID {{ item.receptor_identificacion }} · {{ (item.entregada_en | dateTime) }}</small>
                 <button type="button" class="btn btn--ghost btn--sm" [disabled]="receiptLoading()" (click)="toggleReceipt(item)">{{ receiptLoading() ? 'Cargando comprobante…' : 'Ver firma de entrega' }}</button>
@@ -42,6 +58,14 @@
       </app-panel>
     </div>
   </div>
+
+  @if (gallery(); as album) {
+    <app-modal title="Fotos del paquete" (close)="gallery.set(null)">
+      @for (url of album; track url) {
+        <img class="package-photo" [src]="url" [alt]="'Foto del paquete ' + ($index + 1)" />
+      }
+    </app-modal>
+  }
 
   @if (deliveryItem; as item) {
     <app-modal eyebrow="Registrar entrega" [title]="'Paquete para ' + item.destinatario_nombre" [description]="item.descripcion + ' · ' + item.torre + ' · Apartamento ' + item.apartamento" [closeDisabled]="saving()" (close)="cancelDelivery()">

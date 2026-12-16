@@ -9,3 +9,9 @@
   border-radius: var(--radius-md);
   background: #fff;
 }
+
+.package-photos legend { font-size: var(--text-sm); font-weight: var(--weight-semibold); padding: 0; }
+.photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0; }
+.package-photo { display: block; width: 100%; border-radius: var(--radius-md); }
+.package-photo + .package-photo { margin-top: var(--space-3); }
+@media (hover: hover) and (pointer: fine) { .photo-actions .camera { display: none; } }

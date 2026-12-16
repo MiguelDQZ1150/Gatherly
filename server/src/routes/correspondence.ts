@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { moduleErrors, Problem, requireSession } from '../http.js';
 import { database } from '../config/database.js';
 
+import { savePackagePhotos, packagePhotoUrls } from '../services/package-photos.js';
+
 const roles=z.enum(['administrador','residente','mantenimiento','portero']);
-const intakeInput=z.object({apartamentoId:z.string().regex(/^[1-9]\d{0,17}$/),destinatarioNombre:z.string().trim().min(2).max(120),descripcion:z.string().trim().min(2).max(500)});
+const intakeInput=z.object({apartamentoId:z.string().regex(/^[1-9]\d{0,17}$/),destinatarioNombre:z.string().trim().min(2).max(120),descripcion:z.string().trim().min(2).max(500),fotos:z.array(z.string().max(1500000)).max(3).default([])});
 const deliveryInput=z.object({
   receptorNombre:z.string().trim().min(2).max(120),
   receptorIdentificacion:z.string().trim().min(3).max(40).regex(/^[\p{L}0-9 .-]+$/u),
@@ -31,13 +33,24 @@ correspondence.get('/destinations',async(_req,res)=>{
 
 correspondence.get('/items',async(_req,res)=>{
   const profile=res.locals.profile as ActiveProfile;requirePorter(profile);
-  const {rows}=await database.query(`select c.id::text,c.destinatario_nombre,c.descripcion,c.recibida_en,c.entregada_en,c.receptor_nombre,c.receptor_identificacion,
+  const {rows}=await database.query(`select c.id::text,c.foto_clave is not null as tiene_fotos,c.destinatario_nombre,c.descripcion,c.recibida_en,c.entregada_en,c.receptor_nombre,c.receptor_identificacion,
       coalesce(nullif(t.nombre,''),t.codigo) as torre,ap.codigo as apartamento,receiver.nombre as recibido_por
     from public.correspondencias c left join public.apartamentos ap on ap.id=c.apartamento_id
     left join public.torres t on t.id=ap.torre_id left join public.usuarios receiver on receiver.id=c.recibida_por
     where c.recibida_por=$1 or (c.apartamento_id is not null and c.entregada_en is null)
     order by c.entregada_en nulls first,c.recibida_en desc limit 80`,[profile.id]);
   res.json(rows);
+});
+
+correspondence.get('/items/:id/photos', async (req, res) => {
+  const profile = res.locals.profile as ActiveProfile;
+  requirePorter(profile);
+  const id = z.string().regex(/^[1-9]\d{0,17}$/).parse(req.params.id);
+  const { rows } = await database.query(`select foto_clave from public.correspondencias
+    where id=$1 and foto_clave is not null
+      and (recibida_por=$2 or (apartamento_id is not null and entregada_en is null))`, [id, profile.id]);
+  if (!rows.length) throw new Problem(404, 'No se encontraron fotos para este paquete.');
+  res.json(await packagePhotoUrls(rows[0].foto_clave));
 });
 
 correspondence.get('/history',async(_req,res)=>{
@@ -67,7 +80,15 @@ correspondence.get('/items/:id/receipt',async(req,res)=>{
 
 correspondence.post('/items',async(req,res)=>{
   const profile=res.locals.profile as ActiveProfile;requirePorter(profile);
-  const input=intakeInput.parse(req.body);const db=await database.connect();
+  const parsed = intakeInput.safeParse(req.body);
+  if (!parsed.success) throw new Problem(400, 'Revisa el destinatario, la descripción, el apartamento y las fotos del paquete.');
+  const input = parsed.data;
+  const album = await savePackagePhotos(input.fotos);
+  const db = await database.connect().catch(async error => {
+    await album?.discard();
+    throw error;
+  });
+  let result;
   try{
     await db.query('BEGIN');
     const active=await db.query("select id from public.usuarios where id=$1 and auth_user_id=$2 and activo and rol='portero' for update",[profile.id,profile.authId]);
@@ -78,9 +99,9 @@ correspondence.post('/items',async(req,res)=>{
       join public.usuarios u on u.id=o.ocupante_id and u.activo and u.rol='residente'
       where ap.id=$1 order by u.id`,[input.apartamentoId]);
     if(!residents.rowCount)throw new Problem(400,'El apartamento no tiene un inquilino activo registrado.');
-    const {rows}=await db.query(`insert into public.correspondencias(apartamento_id,destinatario_nombre,descripcion,recibida_por,estado)
-      values($1,$2,$3,$4,'pendiente_entrega') returning id::text,destinatario_nombre,descripcion,recibida_en,entregada_en,receptor_nombre`,
-      [input.apartamentoId,input.destinatarioNombre,input.descripcion,profile.id]);
+    const {rows}=await db.query(`insert into public.correspondencias(apartamento_id,destinatario_nombre,descripcion,recibida_por,estado,foto_clave)
+      values($1,$2,$3,$4,'pendiente_entrega',$5) returning id::text,destinatario_nombre,descripcion,recibida_en,entregada_en,receptor_nombre`,
+      [input.apartamentoId,input.destinatarioNombre,input.descripcion,profile.id,album?.folder ?? null]);
     const item=rows[0];
     for(const resident of residents.rows){
       await db.query(`insert into public.notificaciones(destinatario_id,tipo,mensaje,correspondencia_id)
@@ -89,8 +110,12 @@ correspondence.post('/items',async(req,res)=>{
     await db.query(`insert into public.auditoria(actor_id,entidad,registro_id,accion,detalle)
       values($1,'correspondencias',$2,'recibir',$3)`,[profile.id,item.id,{apartamentoId:input.apartamentoId,residentesNotificados:residents.rowCount}]);
     await db.query('COMMIT');
-    res.status(201).json({...item,residentesNotificados:residents.rowCount});
-  }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
+    result = {...item, residentesNotificados: residents.rowCount};
+  } catch (error) {
+    try { await db.query('ROLLBACK'); } finally { await album?.discard(); }
+    throw error;
+  } finally { db.release(); }
+  res.status(201).json(result);
 });
 
 correspondence.put('/items/:id/delivery',async(req,res)=>{
